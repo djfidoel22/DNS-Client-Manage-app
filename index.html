@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>EUROKEY Manager</title>
+<style>
+:root{--p:#0f172a;--a:#2563eb;--bg:#f1f5f9;--card:#fff;--t:#1e293b;--b:#e2e8f0;--d:#dc2626;--ok:#16a34a;--m:#64748b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--t);min-height:100vh}
+nav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:flex;background:var(--p);padding-bottom:env(safe-area-inset-bottom)}
+nav .brand{display:none}
+nav button{flex:1;background:none;border:0;color:#94a3b8;padding:10px 4px;font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button b{font-size:1.3rem;font-weight:400}
+nav button.on{color:#fff;box-shadow:inset 0 3px var(--a)}
+main{padding:16px 14px 100px;max-width:960px;margin:0 auto}
+@media(min-width:800px){nav{top:0;bottom:auto;right:auto;width:210px;flex-direction:column;padding:16px 0}
+nav .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:4px 16px 18px}
+nav .brand img{width:36px;height:36px;border-radius:8px;object-fit:cover}
+nav button{flex:none;flex-direction:row;gap:12px;padding:14px 18px;font-size:1rem;text-align:left}
+nav button.on{box-shadow:inset 4px 0 var(--a);background:#1e293b}
+main{margin-left:210px;max-width:none;padding:24px 28px 40px}}
+h2{font-size:1.3rem}h3{margin-bottom:10px}h4{margin:14px 0 6px}small,.mu{color:var(--m);font-size:.85rem}
+.btn{background:var(--a);color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer;font-size:.95rem}
+.btn.o{background:#fff;color:var(--t);border:1px solid var(--b)}.btn.d{background:var(--d)}.btn.s{padding:6px 10px;font-size:.8rem}
+.bar,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.sp{flex:1}
+.card,.item{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:14px;margin-bottom:10px}
+.item{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}.item:active{background:#f8fafc}
+label{display:block;font-size:.85rem;font-weight:600;margin:12px 0 5px;color:#475569}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--b);border-radius:8px;font-size:1rem;background:#fff;color:var(--t)}
+.frow{display:flex;gap:6px;margin-bottom:6px}.frow input:first-child{flex:.8}.frow input:nth-child(2){flex:1.2}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--b);margin-bottom:14px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:600;color:var(--m);cursor:pointer;white-space:nowrap;font-size:.95rem}
+.tabs button.on{color:var(--a);border-color:var(--a)}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.75rem;font-weight:600;background:#e2e8f0}
+.chip.Pending,.chip.draft{background:#fef3c7;color:#92400e}.chip.Inprogress{background:#dbeafe;color:#1e40af}.chip.Done,.chip.signed{background:#dcfce7;color:#166534}.chip.Paid{background:#ccfbf1;color:#115e59}
+.tag{background:#e2e8f0;border-radius:5px;padding:1px 7px;font-size:.75rem;margin-left:4px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:.92rem}.kv span:nth-child(odd){color:var(--m)}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
+.mc{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px;margin:auto}.mc.wide{max-width:760px}
+canvas{width:100%;height:190px;border:2px dashed #94a3b8;border-radius:10px;touch-action:none;background:#fff}
+.doc{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--b);border-radius:8px;padding:12px;margin:10px 0;line-height:1.5}.sigimg{max-height:90px;border-bottom:1px solid #000}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.photos img{width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--b)}
+.alert{background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:.9rem;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#ban{position:fixed;top:0;left:0;right:0;z-index:99;background:var(--ok);color:#fff;text-align:center;padding:12px;font-weight:600;cursor:pointer}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;z-index:99;font-size:.9rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="ban" hidden>🚀 Update ready — tap to apply (your data is safe)</div>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="m"></div>
+<div id="toast" hidden></div>
+<script>
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt=x=>{const d=new Date(x);return isNaN(d)?(x||''):d.toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:x&&String(x).length>10?'short':undefined})};
+const b64=b=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(b)});
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)};
+async function shrink(file,max=1600){const b=await createImageBitmap(file),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+
+/* ---------- storage (IndexedDB: survives app updates; schema only ever grows) ---------- */
+const STORES=['clients','vehicles','jobs','docs','templates','files','meta'];
+let db,dt;
+const openDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('eurokey',1);
+ r.onupgradeneeded=()=>{STORES.forEach(s=>r.result.objectStoreNames.contains(s)||r.result.createObjectStore(s,{keyPath:'id'}))};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const tx=(s,m,f)=>new Promise((res,rej)=>{const t=db.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)});
+const all=s=>tx(s,'readonly',o=>o.getAll()),get=(s,id)=>tx(s,'readonly',o=>o.get(id));
+const dirty=()=>{clearTimeout(dt);dt=setTimeout(()=>syncFolder(true),3000)};
+const put=(s,o)=>{o.updated=Date.now();dirty();return tx(s,'readwrite',x=>x.put(o))};
+let D={clients:[],vehicles:[],jobs:[],docs:[],templates:[],files:[]},S={},st={tab:'clients',cid:null,sub:'info',jf:'All'},ED=null,sg={};
+const refresh=async s=>{D[s]=await all(s)};
+const save=async(s,o)=>{o.id=o.id||uid();await put(s,o);await refresh(s);return o};
+const remove=async(s,id)=>{await tx(s,'readwrite',x=>x.delete(id));await refresh(s);dirty()};
+const saveS=()=>tx('meta','readwrite',x=>x.put(S));
+
+/* ---------- constants & small helpers ---------- */
+const STAT=['Pending','In progress','Done','Paid'],DEF=['Rego','Make','Model','Year','VIN','Colour','Key type'];
+const SEED=[
+['Vehicle ownership declaration','I, {{name}}, declare that I am the owner, registered operator, or legally authorised agent of the vehicle {{vehicle}} (rego {{rego}}), and I authorise the locksmith to carry out the work requested.\n\nDate: {{date}}'],
+['Service & access authorisation','I, {{name}}, authorise the locksmith technician to perform opening, key generation or repair work on {{vehicle}} (rego {{rego}}).\n\nDate: {{date}}'],
+['Work completion acknowledgment','I, {{name}}, acknowledge that the work on {{vehicle}} (rego {{rego}}) has been completed to my satisfaction.\n\nDate: {{date}}']];
+const cur=()=>D.clients.find(c=>c.id===st.cid);
+const fv=(v,k)=>(v.fields.find(f=>f.k.toLowerCase()===k.toLowerCase())||{}).v||'';
+const vtxt=v=>[fv(v,'Rego'),fv(v,'Make'),fv(v,'Model')].filter(Boolean).join(' ')||'Vehicle';
+const chip=s=>`<span class="chip ${esc(s).replace(/\W/g,'')}">${esc(s)}</span>`;
+const fld=(l,n,v='',t='text',x='')=>`<label>${l}</label><input name="${n}" type="${t}" value="${esc(v)}" ${x}>`;
+const money=n=>'$'+(+n||0).toFixed(2);
+const THEME=()=>document.documentElement.style.setProperty('--a',S.color||'#2563eb');
+
+function modal(title,body,onOk,extra=''){
+ $('#m').innerHTML=`<div class="ov"><form class="mc"><h3>${title}</h3>${body}<div class="row"><span class="sp">${extra}</span><button type="button" class="btn o" data-a="close">Cancel</button><button class="btn">Save</button></div></form></div>`;
+ const f=$('#m form');f.onsubmit=async e=>{e.preventDefault();try{await onOk(new FormData(f))}catch(err){console.error(err);toast('Could not save — '+err.message)}};
+ const i=f.querySelector('input:not([type=file]),textarea');i&&i.focus&&0;
+}
+
+/* ---------- views ---------- */
+function render(){
+ $('#nav').innerHTML=`<div class="brand">${S.logo?`<img src="${S.logo}">`:'🔑'}<span>${esc(S.appName)}</span></div>`+
+  [['clients','👥','Clients'],['jobs','🛠️','Jobs'],['texts','📄','Texts'],['settings','⚙️','Settings']].map(([k,i,l])=>`<button class="${st.tab===k&&!st.cid?'on':''}" data-a="tab" data-i="${k}"><b>${i}</b>${l}</button>`).join('');
+ const stale=D.clients.length&&Date.now()-(S.lastBackup||0)>6048e5;
+ $('#main').innerHTML=(stale&&!st.cid?`<div class="alert">⚠️ No backup in over a week.<button class="btn s" data-a="export">Back up now</button></div>`:'')+
+  (st.cid?clientView():{clients:clientsView,jobs:jobsView,texts:textsView,settings:settingsView}[st.tab]());
+ hydrate();
+}
+const URLS={};
+function hydrate(){document.querySelectorAll('img[data-f]').forEach(i=>{const f=D.files.find(x=>x.id===i.dataset.f);if(f)i.src=URLS[f.id]||(URLS[f.id]=URL.createObjectURL(f.blob))});
+ if(st.tab==='settings'&&!st.cid){navigator.storage&&navigator.storage.estimate&&navigator.storage.estimate().then(e=>{const x=$('#est');x&&(x.textContent=(e.usage/1048576).toFixed(1)+' MB used')});
+ navigator.storage&&navigator.storage.persisted&&navigator.storage.persisted().then(p=>{const x=$('#per');x&&(x.textContent=p?'✅ Protected: the browser will not clear this data automatically.':'⚠️ Not protected yet — install the app to the home screen and keep regular backups.')})}}
+
+function clientsView(){return `<div class="bar"><h2>Clients</h2><span class="sp"></span><button class="btn" data-a="newClient">+ New client</button></div>
+<input id="q" placeholder="Search name, phone, rego, make, VIN…"><div id="list" style="margin-top:12px">${clientList('')}</div>`}
+function clientList(q){q=q.toLowerCase();
+ const r=D.clients.filter(c=>[c.name,c.phone,c.email,...D.vehicles.filter(v=>v.clientId===c.id).flatMap(v=>v.fields.map(f=>f.v))].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+ if(!r.length)return `<div class="card mu">${D.clients.length?'No clients match your search.':'No clients yet. Tap “+ New client” to add your first one.'}</div>`;
+ return r.map(c=>{const open=D.jobs.filter(j=>j.clientId===c.id&&(j.status==='Pending'||j.status==='In progress')).length;
+  return `<div class="item" data-a="open" data-i="${c.id}"><div><strong>${esc(c.name)}</strong>${D.vehicles.filter(v=>v.clientId===c.id).map(v=>`<span class="tag">${esc(vtxt(v))}</span>`).join('')}<br><small>${esc(c.phone)}</small></div>${open?chip(open+' open'):''}</div>`}).join('')}
+
+function jobsView(){const f=st.jf,js=D.jobs.filter(j=>f==='All'||j.status===f).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ return `<div class="bar"><h2>Jobs</h2></div><div class="tabs">${['All',...STAT].map(s=>`<button class="${f===s?'on':''}" data-a="jf" data-i="${s}">${s}</button>`).join('')}</div>`+
+ (js.length?js.map(j=>{const c=D.clients.find(x=>x.id===j.clientId)||{name:'?'};return `<div class="item" data-a="editJob" data-i="${j.id}"><div><strong>${esc(j.title)}</strong><br><small>${esc(c.name)} · ${esc(j.date||'')}</small></div><div style="text-align:right">${chip(j.status)}${j.amount!==''&&j.amount!=null?`<br><small>${money(j.amount)}</small>`:''}</div></div>`}).join(''):'<div class="card mu">No jobs here. Open a client and tap “+ New job”.</div>')}
+
+function textsView(){return `<div class="bar"><h2>Declaration texts</h2><span class="sp"></span><button class="btn" data-a="newText">+ New text</button></div>
+<p class="mu" style="margin-bottom:10px">Your saved texts. When you create a document for a client you pick one, edit it if needed, and the client signs. Placeholders like {{name}}, {{rego}}, {{vehicle}}, {{date}} fill in automatically.</p>`+
+ D.templates.map(t=>`<div class="item" data-a="editText" data-i="${t.id}"><div><strong>${esc(t.name)}</strong><br><small>${esc(t.body.slice(0,110))}…</small></div></div>`).join('')}
+
+function settingsView(){const f=S.folderName;
+ return `<div class="bar"><h2>Settings</h2></div>
+<div class="card"><h3>Appearance</h3><div class="row"><span>${esc(S.appName)}</span><span class="sp"></span><button class="btn o" data-a="editLook">Edit name, logo & colour</button></div></div>
+<div class="card"><h3>Your data</h3><p class="mu">${D.clients.length} clients · ${D.vehicles.length} vehicles · ${D.jobs.length} jobs · ${D.docs.length} documents · ${D.files.length} photos<br><span id="est"></span></p><p id="per" class="mu" style="margin-top:6px"></p>
+<p class="mu" style="margin-top:6px">Everything is stored on this device and works offline. Updating the app never touches it.</p></div>
+<div class="card"><h3>Backup folder</h3>${window.showDirectoryPicker?`<p class="mu">Keeps a copy of all data and photos in one folder you choose (e.g. in Documents). It updates automatically after changes.${f?`<br>Folder: <b>${esc(f)}</b> · last sync ${S.lastSync?fmt(S.lastSync):'never'}`:''}</p><div class="row"><button class="btn" data-a="pickFolder">${f?'Change folder':'Choose folder'}</button>${f?'<button class="btn o" data-a="syncNow">Sync now</button>':''}</div>`:`<p class="mu">This browser can't write to a folder (iPhone/iPad Safari). Use “Export backup” below and save the file to the Files app or iCloud Drive.</p>`}</div>
+<div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
+<div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
+<p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
+<p class="mu" style="text-align:center">EUROKEY Manager v2.0 · offline · NZ</p>`}
+
+function clientView(){const c=cur();if(!c){st.cid=null;return clientsView()}
+ const subs=[['info','Info'],['veh','Vehicles'],['jobs','Jobs'],['docs','Documents'],['photos','Photos']];
+ return `<div class="bar"><button class="btn o" data-a="back">‹ Back</button><h2>${esc(c.name)}</h2><span class="sp"></span><button class="btn o" data-a="editClient">✏️ Edit</button></div>
+<div class="tabs">${subs.map(([k,l])=>`<button class="${st.sub===k?'on':''}" data-a="sub" data-i="${k}">${l}</button>`).join('')}</div>`+subView(c)}
+
+function subView(c){
+ if(st.sub==='info')return `<div class="card"><div class="kv"><span>Phone</span><span><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></span><span>Email</span><span>${esc(c.email)||'—'}</span><span>Address</span><span>${esc(c.address)||'—'}</span><span>Notes</span><span style="white-space:pre-wrap">${esc(c.notes)||'—'}</span></div></div><button class="btn d s" data-a="delClient">Delete client</button>`;
+ if(st.sub==='veh'){const vs=D.vehicles.filter(v=>v.clientId===c.id);
+  return `<div class="bar"><span class="sp"></span><button class="btn" data-a="newVeh">+ Add vehicle</button></div>`+(vs.map(v=>`<div class="card"><div class="row"><strong>${esc(vtxt(v))}</strong><span class="sp"></span><button class="btn o s" data-a="editVeh" data-i="${v.id}">✏️ Edit</button></div><div class="kv">${v.fields.map(f=>`<span>${esc(f.k)}</span><span>${esc(f.v)||'—'}</span>`).join('')}</div></div>`).join('')||'<div class="card mu">No vehicles yet.</div>')}
+ if(st.sub==='jobs'){const js=D.jobs.filter(j=>j.clientId===c.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),tot=js.reduce((s,j)=>s+(+j.amount||0),0),paid=js.filter(j=>j.status==='Paid').reduce((s,j)=>s+(+j.amount||0),0);
+  return `<div class="bar"><span class="mu">Billed ${money(tot)} · Paid ${money(paid)}</span><span class="sp"></span><button class="btn" data-a="newJob">+ New job</button></div>`+(js.map(j=>{const v=D.vehicles.find(x=>x.id===j.vehicleId);return `<div class="item" data-a="editJob" data-i="${j.id}"><div><strong>${esc(j.title)}</strong><br><small>${esc(j.date||'')}${v?' · '+esc(vtxt(v)):''}${j.invoice?' · Inv '+esc(j.invoice):''}</small></div><div style="text-align:right">${chip(j.status)}${j.amount!==''&&j.amount!=null?`<br><small>${money(j.amount)}</small>`:''}</div></div>`}).join('')||'<div class="card mu">No jobs yet.</div>')}
+ if(st.sub==='docs'){const ds=D.docs.filter(d=>d.clientId===c.id).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  return `<div class="bar"><span class="sp"></span><button class="btn" data-a="newDoc">+ New document</button></div>`+(ds.map(d=>`<div class="item" data-a="openDoc" data-i="${d.id}"><div><strong>${esc(d.title)}</strong><br><small>${d.status==='signed'?'Signed '+fmt(d.signedAt):'Draft'}</small></div>${chip(d.status)}</div>`).join('')||'<div class="card mu">No documents yet. Create one, pick a text, and have the client sign.</div>')}
+ const ps=D.files.filter(f=>f.clientId===c.id).sort((a,b)=>b.updated-a.updated);
+ return `<div class="row"><label class="btn" style="margin:0">📷 Take photo<input type="file" accept="image/*" capture="environment" data-ch="photo" hidden></label><label class="btn o" style="margin:0">🖼️ Add from gallery<input type="file" accept="image/*" multiple data-ch="photo" hidden></label></div><div class="photos">${ps.map(p=>`<img data-f="${p.id}" data-a="photo" data-i="${p.id}">`).join('')||'<span class="mu">No photos yet.</span>'}</div>`}
+
+/* ---------- forms ---------- */
+function clientForm(c){const n=!c;c=c||{};
+ modal(n?'New client':'Edit client',fld('Full name *','name',c.name,'text','required')+fld('Phone *','phone',c.phone,'tel','required')+fld('Email','email',c.email,'email')+fld('Address','address',c.address)+`<label>Notes</label><textarea name="notes" rows="3">${esc(c.notes)}</textarea>`,
+ async f=>{const o=await save('clients',{...c,...Object.fromEntries(f)});if(n){st.cid=o.id;st.sub='info'}A.close();render()})}
+const rowH=(k='',v='')=>`<div class="frow"><input name="k" placeholder="Field" value="${esc(k)}"><input name="v" placeholder="Value" value="${esc(v)}"><button type="button" class="btn o s" data-a="rmRow">✕</button></div>`;
+function vehForm(v){const n=!v;v=v||{clientId:st.cid,fields:DEF.map(k=>({k,v:''}))};
+ modal(n?'New vehicle':'Edit vehicle',`<div id="rows" style="margin-top:10px">${v.fields.map(x=>rowH(x.k,x.v)).join('')}</div><button type="button" class="btn o s" data-a="addRow">+ Add field</button>`,
+ async f=>{const ks=f.getAll('k'),vs=f.getAll('v');await save('vehicles',{...v,fields:ks.map((k,i)=>({k:k.trim(),v:vs[i]})).filter(x=>x.k)});A.close();render()},
+ n?'':`<button type="button" class="btn d s" data-a="delVeh" data-i="${v.id}">Delete</button>`)}
+function jobForm(j){const n=!j;j=j||{clientId:st.cid,date:new Date().toISOString().slice(0,10),status:'Pending'};const vs=D.vehicles.filter(v=>v.clientId===j.clientId);
+ modal(n?'New job':'Edit job',fld('Job *','title',j.title,'text','required')+fld('Date','date',j.date,'date')+`<label>Status</label><select name="status">${STAT.map(s=>`<option ${s===j.status?'selected':''}>${s}</option>`).join('')}</select><label>Vehicle</label><select name="vehicleId"><option value="">—</option>${vs.map(v=>`<option value="${v.id}" ${v.id===j.vehicleId?'selected':''}>${esc(vtxt(v))}</option>`).join('')}</select>`+fld('Invoice #','invoice',j.invoice)+fld('Amount (NZD)','amount',j.amount,'number','step="0.01"')+`<label>Notes</label><textarea name="notes" rows="3">${esc(j.notes)}</textarea>`,
+ async f=>{const o=Object.fromEntries(f);o.amount=o.amount===''?'':+o.amount;await save('jobs',{...j,...o});A.close();render()},
+ n?'':`<button type="button" class="btn d s" data-a="delJob" data-i="${j.id}">Delete</button>`)}
+function textForm(t){const n=!t;t=t||{};
+ modal(n?'New text':'Edit text',fld('Name *','name',t.name,'text','required')+`<label>Text * (paste yours here)</label><textarea name="body" rows="10" required>${esc(t.body)}</textarea><p class="mu" style="margin-top:6px">Placeholders: {{name}} {{phone}} {{email}} {{address}} {{rego}} {{vehicle}} {{job}} {{date}}</p>`,
+ async f=>{await save('templates',{...t,...Object.fromEntries(f)});A.close();render()},
+ n?'':`<button type="button" class="btn d s" data-a="delText" data-i="${t.id}">Delete</button>`)}
+function lookForm(){modal('Appearance',fld('Company / app name','appName',S.appName)+fld('Accent colour','color',S.color||'#2563eb','color','style="height:44px;padding:3px"')+`<label>Logo</label><input type="file" name="logo" accept="image/*">`,
+ async f=>{S.appName=f.get('appName')||'EUROKEY Manager';S.color=f.get('color');const l=f.get('logo');if(l&&l.size)S.logo=await b64(await shrink(l,256));await saveS();THEME();A.close();render()})}
+
+/* ---------- documents (editable text + signature) ---------- */
+function fill(t,c,j){const v=D.vehicles.find(x=>x.id===(j&&j.vehicleId))||D.vehicles.find(x=>x.clientId===c.id);
+ const m={name:c.name,phone:c.phone,email:c.email,address:c.address,date:new Date().toLocaleDateString('en-NZ'),rego:v?fv(v,'Rego'):'',vehicle:v?vtxt(v):'',job:j?j.title:''};
+ return t.replace(/\{\{(\w+)\}\}/g,(x,k)=>m[k]||'__________')}
+function docEditor(d){const c=cur();ED=d=d||{clientId:c.id,title:'',text:'',status:'draft'};const js=D.jobs.filter(j=>j.clientId===c.id);
+ $('#m').innerHTML=`<div class="ov"><div class="mc wide"><h3>${d.id?'Edit draft':'New document'}</h3>
+<label>Choose a text</label><select id="tpl"><option value="">— Blank / my own —</option>${D.templates.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
+<label>Linked job (optional)</label><select id="dj"><option value="">—</option>${js.map(j=>`<option value="${j.id}" ${j.id===d.jobId?'selected':''}>${esc(j.title)} (${esc(j.date||'')})</option>`).join('')}</select>
+<label>Title</label><input id="dtt" value="${esc(d.title)}">
+<label>Document text — edit or paste anything</label><textarea id="dx" rows="9">${esc(d.text)}</textarea>
+<label>Client signature</label><input id="sn" placeholder="Printed name" value="${esc(d.signer||c.name)}" style="margin-bottom:8px"><canvas id="sig"></canvas>
+<div class="row"><button class="btn o" data-a="clearSig">Clear signature</button><span class="sp"></span><button class="btn o" data-a="close">Cancel</button><button class="btn o" data-a="draft">Save draft</button><button class="btn" data-a="sign">Sign & save</button></div></div></div>`;
+ initSig();
+ $('#tpl').onchange=e=>{const t=D.templates.find(x=>x.id===e.target.value);if(!t)return;$('#dx').value=fill(t.body,c,D.jobs.find(j=>j.id===$('#dj').value));if(!$('#dtt').value)$('#dtt').value=t.name}}
+function initSig(){const cv=$('#sig'),r=devicePixelRatio||1;cv.width=cv.offsetWidth*r;cv.height=cv.offsetHeight*r;const x=cv.getContext('2d');x.scale(r,r);x.lineWidth=2.4;x.lineCap=x.lineJoin='round';x.strokeStyle='#0f172a';sg={cv,x,drawn:false,on:false};
+ const p=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);sg.on=true;x.beginPath();x.moveTo(...p(e))};
+ cv.onpointermove=e=>{if(!sg.on)return;sg.drawn=true;x.lineTo(...p(e));x.stroke()};
+ cv.onpointerup=cv.onpointercancel=()=>sg.on=false}
+async function saveDoc(signed){const text=$('#dx').value.trim();if(!text)return toast('Add some text first');if(signed&&!sg.drawn)return toast('The client needs to sign first');
+ const o={...ED,jobId:$('#dj').value,title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
+ if(signed){o.signature=sg.cv.toDataURL('image/png');o.signedAt=new Date().toISOString()}
+ await save('docs',o);A.close();render();toast(signed?'Signed and saved':'Draft saved')}
+function docView(d){$('#m').innerHTML=`<div class="ov"><div class="mc wide"><h3>${esc(d.title)} ${chip('signed')}</h3><small>Signed ${fmt(d.signedAt)} by ${esc(d.signer)}</small><div class="doc">${esc(d.text)}</div><img class="sigimg" src="${d.signature}"><div class="row"><button class="btn d s" data-a="delDoc" data-i="${d.id}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button><button class="btn" data-a="print" data-i="${d.id}">Print / Save PDF</button></div></div></div>`}
+
+/* ---------- backup, import, folder ---------- */
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+async function exportAll(){const fl=await Promise.all(D.files.map(async f=>({id:f.id,clientId:f.clientId,type:f.type,name:f.name,updated:f.updated,data:await b64(f.blob)})));
+ const {files,...rest}=D;dl(`eurokey_backup_${new Date().toISOString().slice(0,10)}.json`,new Blob([JSON.stringify({app:'eurokey',v:2,date:new Date().toISOString(),...rest,settings:S,files:fl})],{type:'application/json'}));
+ S.lastBackup=Date.now();await saveS();render()}
+async function legacy(arr){for(const c of arr){const cid='L'+c.id;await save('clients',{id:cid,name:c.name,phone:c.phone||'',email:c.email||'',address:'',notes:c.notes||''});
+ if(c.rego||c.vehicle)await save('vehicles',{id:'LV'+c.id,clientId:cid,fields:DEF.map(k=>({k,v:k==='Rego'?c.rego||'':k==='Make'?c.vehicle||'':''}))});
+ for(const d of c.declarations||[])await save('docs',{id:'LD'+d.id,clientId:cid,title:d.type,text:d.text,status:'signed',signature:d.signature,signedAt:d.date,signer:c.name});
+ for(const i of c.invoices||[])await save('jobs',{id:'LI'+c.id+i.number,clientId:cid,title:'Invoice '+i.number,date:'',status:'Done',invoice:i.number,amount:+i.amount||0,notes:'Imported from v1.2'});
+ for(const p of c.photos||[]){const blob=await(await fetch(p.src)).blob();await tx('files','readwrite',x=>x.put({id:'LP'+p.id,clientId:cid,blob,type:blob.type||'image/jpeg',name:'photo',updated:Date.now()}))}}
+ await refresh('files')}
+async function importFile(file){if(!file)return;let j;try{j=JSON.parse(await file.text())}catch{return toast('That file is not a valid backup')}
+ if(!Array.isArray(j.clients))return toast('That file is not a valid backup');
+ if(!confirm('Import this backup? Existing records are kept; matching ones are updated.'))return;
+ try{if(j.app!=='eurokey'){await legacy(j.clients)}else{
+  for(const s of ['clients','vehicles','jobs','docs','templates'])for(const o of j[s]||[]){const e=await get(s,o.id);if(!e||(o.updated||0)>=(e.updated||0))await tx(s,'readwrite',x=>x.put(o))}
+  for(const f of j.files||[]){if(!await get('files',f.id)){const blob=await(await fetch(f.data)).blob();await tx('files','readwrite',x=>x.put({id:f.id,clientId:f.clientId,type:f.type,name:f.name,updated:f.updated,blob}))}}}
+  for(const s of Object.keys(D))await refresh(s);toast('Backup imported');render()}catch(e){console.error(e);toast('Import failed: '+e.message)}}
+async function syncFolder(auto){const m=await get('meta','folder');if(!m)return;const h=m.h;
+ try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'){if(auto)return;p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')return}
+  const w=async(dir,n,data)=>{const f=await dir.getFileHandle(n,{create:true}),s=await f.createWritable();await s.write(data);await s.close()};
+  const {files,...rest}=D;await w(h,'data.json',JSON.stringify({app:'eurokey',v:2,date:new Date().toISOString(),...rest,settings:{...S,logo:''}}));
+  const fd=await h.getDirectoryHandle('photos',{create:true});
+  for(const f of D.files){const n=f.id+'.jpg';try{await fd.getFileHandle(n)}catch{await w(fd,n,f.blob)}}
+  S.lastSync=Date.now();await saveS();if(!auto){toast('Folder synced');render()}}catch(e){console.warn(e);if(!auto)toast('Folder sync failed')}}
+
+/* ---------- actions ---------- */
+const A={
+ tab(i){st.tab=i;st.cid=null;render()},back(){st.cid=null;render()},open(i){st.cid=i;st.sub='info';render()},sub(i){st.sub=i;render()},jf(i){st.jf=i;render()},
+ close(){$('#m').innerHTML=''},rmRow(i,a){a.parentElement.remove()},addRow(){$('#rows').insertAdjacentHTML('beforeend',rowH())},
+ newClient(){clientForm()},editClient(){clientForm(cur())},
+ async delClient(){const c=cur();if(!confirm(`Delete ${c.name} and ALL their vehicles, jobs, documents and photos? This cannot be undone.`))return;
+  for(const s of ['vehicles','jobs','docs','files'])for(const o of D[s].filter(x=>x.clientId===c.id))await remove(s,o.id);await remove('clients',c.id);st.cid=null;render()},
+ newVeh(){vehForm()},editVeh(i){vehForm(D.vehicles.find(v=>v.id===i))},
+ async delVeh(i){if(!confirm('Delete this vehicle?'))return;await remove('vehicles',i);A.close();render()},
+ newJob(){jobForm()},editJob(i){jobForm(D.jobs.find(j=>j.id===i))},
+ async delJob(i){if(!confirm('Delete this job?'))return;await remove('jobs',i);A.close();render()},
+ newText(){textForm()},editText(i){textForm(D.templates.find(t=>t.id===i))},
+ async delText(i){if(!confirm('Delete this text? Documents already signed are not affected.'))return;await remove('templates',i);A.close();render()},
+ editLook(){lookForm()},newDoc(){docEditor()},
+ openDoc(i){const d=D.docs.find(x=>x.id===i);d.status==='signed'?docView(d):docEditor(d)},
+ clearSig(){sg.x.clearRect(0,0,9999,9999);sg.drawn=false},draft(){saveDoc(false)},sign(){saveDoc(true)},
+ async delDoc(i){if(!confirm('Delete this signed document? This cannot be undone.'))return;await remove('docs',i);A.close();render()},
+ print(i){const d=D.docs.find(x=>x.id===i),c=D.clients.find(x=>x.id===d.clientId)||{},w=open('','_blank');if(!w)return toast('Allow pop-ups to print');
+  w.document.write(`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:30px auto;padding:0 16px"><h2>${esc(S.appName)}</h2><h3 style="margin-top:14px">${esc(d.title)}</h3><p>Client: ${esc(c.name)} · ${esc(c.phone)}</p><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>`);w.document.close();setTimeout(()=>w.print(),300)},
+ photo(i){$('#m').innerHTML=`<div class="ov" style="align-items:center"><div class="mc wide"><img data-f="${i}" style="width:100%;border-radius:8px"><div class="row"><button class="btn d s" data-a="delPhoto" data-i="${i}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button></div></div></div>`;hydrate()},
+ async delPhoto(i){if(!confirm('Delete this photo?'))return;await remove('files',i);A.close();render()},
+ export(){exportAll()},
+ async pickFolder(){try{const h=await showDirectoryPicker({mode:'readwrite'});await tx('meta','readwrite',x=>x.put({id:'folder',h}));S.folderName=h.name;await saveS();await syncFolder(false)}catch(e){if(e.name!=='AbortError')toast('Could not use that folder')}},
+ syncNow(){syncFolder(false)}};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){e.preventDefault();A[a.dataset.a](a.dataset.i,a)}});
+document.addEventListener('input',e=>{if(e.target.id==='q')$('#list').innerHTML=clientList(e.target.value)});
+document.addEventListener('change',async e=>{const t=e.target,k=t.dataset.ch;if(!k)return;
+ if(k==='import'){await importFile(t.files[0]);t.value=''}
+ if(k==='photo'){for(const f of t.files){try{const blob=await shrink(f);await tx('files','readwrite',x=>x.put({id:uid(),clientId:st.cid,blob,type:'image/jpeg',name:f.name,updated:Date.now()}))}catch(err){toast('Could not save photo')}}dirty();await refresh('files');t.value='';render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sig'))A.close()});
+
+/* ---------- start ---------- */
+(async()=>{
+ await openDB();for(const s of Object.keys(D))await refresh(s);
+ S=await get('meta','settings')||{id:'settings',appName:'EUROKEY Manager',color:'#2563eb',logo:''};
+ if(!await get('meta','migrated')){try{const l=JSON.parse(localStorage.getItem('nz_clients')||'[]');if(l.length)await legacy(l);
+  const o=JSON.parse(localStorage.getItem('nz_settings')||'null');if(o){S.appName=o.appName||S.appName;S.color=o.themeColor||S.color;S.logo=o.logo||''}
+  await tx('meta','readwrite',x=>x.put({id:'migrated',at:Date.now()}))}catch(e){console.error('migration',e)}await saveS()}
+ if(!await get('meta','seeded')){for(const[n,b]of SEED)await save('templates',{name:n,body:b});await tx('meta','readwrite',x=>x.put({id:'seeded'}))}
+ navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
+ THEME();render();
+ if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r=>r.addEventListener('updatefound',()=>{const n=r.installing;n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller){const b=$('#ban');b.hidden=false;b.onclick=()=>n.postMessage('skip')}})}));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()})}
+})();
+</script>
+</body>
+</html>
