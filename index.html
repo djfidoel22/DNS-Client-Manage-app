@@ -41,13 +41,14 @@ input,textarea,select{width:100%;padding:10px;border:1px solid var(--b);border-r
 .kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:.92rem}.kv span:nth-child(odd){color:var(--m)}
 .ov{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
 .mc{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px;margin:auto}.mc.wide{max-width:760px}
-canvas{width:100%;height:250px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:2px dashed #94a3b8;border-radius:10px;touch-action:none;background:#fff}
+canvas{width:100%;height:min(300px,46vh);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:2px dashed #94a3b8;border-radius:10px;touch-action:none;background:#fff}
 .doc{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--b);border-radius:8px;padding:12px;margin:10px 0;line-height:1.5}.sigimg{max-height:90px;border-bottom:1px solid #000}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.photos img{width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--b)}
 .alert{background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:.9rem;display:flex;gap:10px;align-items:center;justify-content:space-between}
 #ban{position:fixed;top:0;left:0;right:0;z-index:99;background:var(--ok);color:#fff;text-align:center;padding:12px;font-weight:600;cursor:pointer}
 #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;z-index:99;font-size:.9rem}
 [hidden]{display:none!important}
+#sig{background:linear-gradient(#94a3b8,#94a3b8) no-repeat 5% 78%/90% 1px,#fff}.btn.o.on{border-color:var(--a);color:var(--a)}.ov{overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -143,7 +144,7 @@ function settingsView(){const f=S.folderName;
 <div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
 <div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
 <p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
-<p class="mu" style="text-align:center">App version 2.3 · offline · NZ</p>`}
+<p class="mu" style="text-align:center">App version 2.4 · offline · NZ</p>`}
 
 function clientView(){const c=cur();if(!c){st.cid=null;return clientsView()}
  const subs=[['info','Info'],['veh','Vehicles'],['jobs','Jobs'],['docs','Documents'],['photos','Photos']];
@@ -191,21 +192,28 @@ function docEditor(d){const c=cur();ED=d=d||{clientId:c.id,title:'',text:'',stat
 <label>Linked job (optional)</label><select id="dj"><option value="">—</option>${js.map(j=>`<option value="${j.id}" ${j.id===d.jobId?'selected':''}>${esc(j.title)} (${esc(j.date||'')})</option>`).join('')}</select>
 <label>Title</label><input id="dtt" value="${esc(d.title)}">
 <label>Document text — edit or paste anything</label><textarea id="dx" rows="9">${esc(d.text)}</textarea>
-<label>Client signature</label><input id="sn" placeholder="Printed name" value="${esc(d.signer||c.name)}" style="margin-bottom:8px"><canvas id="sig"></canvas>
+<label>Client signature</label><input id="sn" placeholder="Printed name" value="${esc(d.signer||c.name)}" style="margin-bottom:8px"><div class="row" style="margin:6px 0"><button type="button" class="btn o s" data-a="undoSig">↶ Undo stroke</button><span class="sp"></span><small>Pen:</small>${[['Thin',1.8],['Medium',2.8],['Bold',4.2]].map(([l,w])=>`<button type="button" class="btn o s ${(S.penW||2.8)===w?'on':''}" data-a="pen" data-i="${w}">${l}</button>`).join('')}</div><canvas id="sig"></canvas>
 <div class="row"><button class="btn o" data-a="clearSig">Clear signature</button><span class="sp"></span><button class="btn o" data-a="close">Cancel</button><button class="btn o" data-a="draft">Save draft</button><button class="btn" data-a="sign">Sign & save</button></div></div></div>`;
  initSig();
  $('#tpl').onchange=e=>{const t=D.templates.find(x=>x.id===e.target.value);if(!t)return;$('#dx').value=fill(t.body,c,D.jobs.find(j=>j.id===$('#dj').value));if(!$('#dtt').value)$('#dtt').value=t.name}}
-function initSig(){const cv=$('#sig'),r=devicePixelRatio||1;cv.width=cv.offsetWidth*r;cv.height=cv.offsetHeight*r;const x=cv.getContext('2d');x.scale(r,r);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#0f172a';
- sg={cv,x,drawn:false,on:false,l:null,m:null,len:0};
- const p=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top,e.pointerType==='pen'&&e.pressure>0?e.pressure:.55]};
+function initSig(){const cv=$('#sig'),r=devicePixelRatio||1;cv.width=cv.offsetWidth*r;cv.height=cv.offsetHeight*r;
+ const x=cv.getContext('2d',{desynchronized:true});x.scale(r,r);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#0f172a';
+ sg={cv,x,drawn:false,id:null,strokes:[],cur:null,l:null,m:null,pw:0,w:S.penW||2.8};
+ const p=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top,t:e.timeStamp,pr:e.pointerType==='pen'&&e.pressure>0&&e.pressure!==.5?e.pressure:0}};
+ const seg=(a,m0,m1,w)=>{x.lineWidth=w;x.beginPath();x.moveTo(m0.x,m0.y);x.quadraticCurveTo(a.x,a.y,m1.x,m1.y);x.stroke()};
+ const dot=(q,w)=>{x.beginPath();x.arc(q.x,q.y,w*.6,0,7);x.fill()};
+ sg.redraw=()=>{x.clearRect(0,0,9999,9999);for(const s of sg.strokes){dot(s.dot,s.dw);for(const g of s.segs)seg(...g)}sg.drawn=sg.strokes.some(s=>s.len>12)};
  cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});cv.oncontextmenu=e=>e.preventDefault();
- cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const q=p(e);sg.on=true;sg.l=sg.m=q;sg.len=0;x.beginPath();x.arc(q[0],q[1],1.8,0,7);x.fill()};
- cv.onpointermove=e=>{if(!sg.on)return;e.preventDefault();
-  for(const ev of(e.getCoalescedEvents?e.getCoalescedEvents():[e])){const q=p(ev),l=sg.l,mid=[(l[0]+q[0])/2,(l[1]+q[1])/2];
-   x.lineWidth=2.2+q[2]*2.2;x.beginPath();x.moveTo(sg.m[0],sg.m[1]);x.quadraticCurveTo(l[0],l[1],mid[0],mid[1]);x.stroke();
-   sg.len+=Math.hypot(q[0]-l[0],q[1]-l[1]);sg.l=q;sg.m=mid}
-  if(sg.len>12)sg.drawn=true};
- cv.onpointerup=cv.onpointercancel=()=>{if(sg.on){x.lineTo(sg.l[0],sg.l[1]);x.stroke()}sg.on=false}}
+ cv.onpointerdown=e=>{e.preventDefault();if(sg.id!==null)return;if(e.pointerType==='touch'&&(e.width>60||e.height>60))return;
+  sg.id=e.pointerId;cv.setPointerCapture(e.pointerId);const q=p(e);sg.l=sg.m=q;sg.pw=sg.w;sg.cur={dot:q,dw:sg.w,segs:[],len:0};dot(q,sg.w)};
+ cv.onpointermove=e=>{if(e.pointerId!==sg.id)return;e.preventDefault();
+  const evs=e.getCoalescedEvents&&e.getCoalescedEvents();
+  for(const ev of(evs&&evs.length?evs:[e])){const raw=p(ev),l=sg.l,d=Math.hypot(raw.x-l.x,raw.y-l.y);if(d<.8)continue;
+   const q={x:l.x+(raw.x-l.x)*.6,y:l.y+(raw.y-l.y)*.6,t:raw.t},v=d/Math.max(1,raw.t-l.t),mid={x:(l.x+q.x)/2,y:(l.y+q.y)/2};
+   const tw=raw.pr?sg.w*(.6+raw.pr*.9):sg.w*(1.25-Math.min(v,2.2)/2.2*.75);sg.pw+=(tw-sg.pw)*.25;
+   seg(l,sg.m,mid,sg.pw);sg.cur.segs.push([l,sg.m,mid,sg.pw]);sg.cur.len+=d;sg.l=q;sg.m=mid}
+  if(sg.strokes.reduce((a,s)=>a+s.len,0)+sg.cur.len>12)sg.drawn=true};
+ cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==sg.id)return;const l=sg.l;seg(l,sg.m,l,sg.pw);sg.cur.segs.push([l,sg.m,l,sg.pw]);sg.strokes.push(sg.cur);sg.cur=null;sg.id=null;sg.drawn=sg.strokes.some(s=>s.len>12)}}
 async function saveDoc(signed){const text=$('#dx').value.trim();if(!text)return toast('Add some text first');if(signed&&!sg.drawn)return toast('The client needs to sign first');
  const o={...ED,jobId:$('#dj').value,title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
  if(signed){o.signature=sg.cv.toDataURL('image/png');o.signedAt=new Date().toISOString()}
@@ -253,7 +261,7 @@ const A={
  async delText(i){if(!await sure('Delete this text? Documents already signed are not affected.'))return;await remove('templates',i);A.close();render()},
  editLook(){lookForm()},newDoc(){docEditor()},
  openDoc(i){const d=D.docs.find(x=>x.id===i);d.status==='signed'?docView(d):docEditor(d)},
- clearSig(){sg.x.clearRect(0,0,9999,9999);sg.drawn=false},draft(){saveDoc(false)},sign(){saveDoc(true)},
+ clearSig(){sg.strokes=[];sg.redraw()},undoSig(){sg.strokes.pop();sg.redraw()},pen(i){sg.w=+i;S.penW=+i;saveS();document.querySelectorAll('[data-a=pen]').forEach(b=>b.classList.toggle('on',+b.dataset.i===sg.w))},draft(){saveDoc(false)},sign(){saveDoc(true)},
  async delDoc(i){if(!await sure('Delete this signed document? This cannot be undone.'))return;await remove('docs',i);A.close();render()},
  print(i){const d=D.docs.find(x=>x.id===i),c=D.clients.find(x=>x.id===d.clientId)||{};
   const html=`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:30px auto;padding:0 16px"><h2>${esc(S.appName)}</h2><h3 style="margin-top:14px">${esc(d.title)}</h3><p>Client: ${esc(c.name)} · ${esc(c.phone)}</p><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>`;
