@@ -143,7 +143,7 @@ function settingsView(){const f=S.folderName;
 <div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
 <div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
 <p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
-<p class="mu" style="text-align:center">EUROKEY Manager v2.0 · offline · NZ</p>`}
+<p class="mu" style="text-align:center">App version 2.3 · offline · NZ</p>`}
 
 function clientView(){const c=cur();if(!c){st.cid=null;return clientsView()}
  const subs=[['info','Info'],['veh','Vehicles'],['jobs','Jobs'],['docs','Documents'],['photos','Photos']];
@@ -282,7 +282,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sig'))A.close(
  navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
  THEME();render();
  if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').then(r=>r.addEventListener('updatefound',()=>{const n=r.installing;n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller){const b=$('#ban');b.hidden=false;b.onclick=()=>n.postMessage('skip')}})}));
+  navigator.serviceWorker.register('sw.js').then(r=>{
+   const show=w=>{const b=$('#ban');b.hidden=false;b.onclick=()=>w.postMessage('skip')};
+   if(r.waiting&&navigator.serviceWorker.controller)show(r.waiting);
+   r.addEventListener('updatefound',()=>{const n=r.installing;n.addEventListener('statechange',()=>{if(n.state==='installed'&&navigator.serviceWorker.controller)show(n)})});
+   r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()})}
 })();
 </script>
