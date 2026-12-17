@@ -41,7 +41,7 @@ input,textarea,select{width:100%;padding:10px;border:1px solid var(--b);border-r
 .kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:.92rem}.kv span:nth-child(odd){color:var(--m)}
 .ov{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
 .mc{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:520px;margin:auto}.mc.wide{max-width:760px}
-canvas{width:100%;height:190px;border:2px dashed #94a3b8;border-radius:10px;touch-action:none;background:#fff}
+canvas{width:100%;height:250px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:2px dashed #94a3b8;border-radius:10px;touch-action:none;background:#fff}
 .doc{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--b);border-radius:8px;padding:12px;margin:10px 0;line-height:1.5}.sigimg{max-height:90px;border-bottom:1px solid #000}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.photos img{width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--b)}
 .alert{background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:.9rem;display:flex;gap:10px;align-items:center;justify-content:space-between}
@@ -55,6 +55,7 @@ canvas{width:100%;height:190px;border:2px dashed #94a3b8;border-radius:10px;touc
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="m"></div>
+<div id="c"></div>
 <div id="toast" hidden></div>
 <script>
 /* ---------- helpers ---------- */
@@ -96,6 +97,7 @@ const fld=(l,n,v='',t='text',x='')=>`<label>${l}</label><input name="${n}" type=
 const money=n=>'$'+(+n||0).toFixed(2);
 const THEME=()=>document.documentElement.style.setProperty('--a',S.color||'#2563eb');
 
+const sure=msg=>new Promise(r=>{const c=$('#c');c.innerHTML=`<div class="ov" style="z-index:90;align-items:center"><div class="mc" style="max-width:420px"><p style="line-height:1.5">${esc(msg)}</p><div class="row"><span class="sp"></span><button class="btn o" id="cn">Cancel</button><button class="btn ${/^Import/.test(msg)?'':'d'}" id="cy">${/^Import/.test(msg)?'Import':'Delete'}</button></div></div></div>`;$('#cn').onclick=()=>{c.innerHTML='';r(false)};$('#cy').onclick=()=>{c.innerHTML='';r(true)}});
 function modal(title,body,onOk,extra=''){
  $('#m').innerHTML=`<div class="ov"><form class="mc"><h3>${title}</h3>${body}<div class="row"><span class="sp">${extra}</span><button type="button" class="btn o" data-a="close">Cancel</button><button class="btn">Save</button></div></form></div>`;
  const f=$('#m form');f.onsubmit=async e=>{e.preventDefault();try{await onOk(new FormData(f))}catch(err){console.error(err);toast('Could not save — '+err.message)}};
@@ -193,11 +195,17 @@ function docEditor(d){const c=cur();ED=d=d||{clientId:c.id,title:'',text:'',stat
 <div class="row"><button class="btn o" data-a="clearSig">Clear signature</button><span class="sp"></span><button class="btn o" data-a="close">Cancel</button><button class="btn o" data-a="draft">Save draft</button><button class="btn" data-a="sign">Sign & save</button></div></div></div>`;
  initSig();
  $('#tpl').onchange=e=>{const t=D.templates.find(x=>x.id===e.target.value);if(!t)return;$('#dx').value=fill(t.body,c,D.jobs.find(j=>j.id===$('#dj').value));if(!$('#dtt').value)$('#dtt').value=t.name}}
-function initSig(){const cv=$('#sig'),r=devicePixelRatio||1;cv.width=cv.offsetWidth*r;cv.height=cv.offsetHeight*r;const x=cv.getContext('2d');x.scale(r,r);x.lineWidth=2.4;x.lineCap=x.lineJoin='round';x.strokeStyle='#0f172a';sg={cv,x,drawn:false,on:false};
- const p=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
- cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);sg.on=true;x.beginPath();x.moveTo(...p(e))};
- cv.onpointermove=e=>{if(!sg.on)return;sg.drawn=true;x.lineTo(...p(e));x.stroke()};
- cv.onpointerup=cv.onpointercancel=()=>sg.on=false}
+function initSig(){const cv=$('#sig'),r=devicePixelRatio||1;cv.width=cv.offsetWidth*r;cv.height=cv.offsetHeight*r;const x=cv.getContext('2d');x.scale(r,r);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#0f172a';
+ sg={cv,x,drawn:false,on:false,l:null,m:null,len:0};
+ const p=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top,e.pointerType==='pen'&&e.pressure>0?e.pressure:.55]};
+ cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});cv.oncontextmenu=e=>e.preventDefault();
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const q=p(e);sg.on=true;sg.l=sg.m=q;sg.len=0;x.beginPath();x.arc(q[0],q[1],1.8,0,7);x.fill()};
+ cv.onpointermove=e=>{if(!sg.on)return;e.preventDefault();
+  for(const ev of(e.getCoalescedEvents?e.getCoalescedEvents():[e])){const q=p(ev),l=sg.l,mid=[(l[0]+q[0])/2,(l[1]+q[1])/2];
+   x.lineWidth=2.2+q[2]*2.2;x.beginPath();x.moveTo(sg.m[0],sg.m[1]);x.quadraticCurveTo(l[0],l[1],mid[0],mid[1]);x.stroke();
+   sg.len+=Math.hypot(q[0]-l[0],q[1]-l[1]);sg.l=q;sg.m=mid}
+  if(sg.len>12)sg.drawn=true};
+ cv.onpointerup=cv.onpointercancel=()=>{if(sg.on){x.lineTo(sg.l[0],sg.l[1]);x.stroke()}sg.on=false}}
 async function saveDoc(signed){const text=$('#dx').value.trim();if(!text)return toast('Add some text first');if(signed&&!sg.drawn)return toast('The client needs to sign first');
  const o={...ED,jobId:$('#dj').value,title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
  if(signed){o.signature=sg.cv.toDataURL('image/png');o.signedAt=new Date().toISOString()}
@@ -217,7 +225,7 @@ async function legacy(arr){for(const c of arr){const cid='L'+c.id;await save('cl
  await refresh('files')}
 async function importFile(file){if(!file)return;let j;try{j=JSON.parse(await file.text())}catch{return toast('That file is not a valid backup')}
  if(!Array.isArray(j.clients))return toast('That file is not a valid backup');
- if(!confirm('Import this backup? Existing records are kept; matching ones are updated.'))return;
+ if(!await sure('Import this backup? Existing records are kept; matching ones are updated.'))return;
  try{if(j.app!=='eurokey'){await legacy(j.clients)}else{
   for(const s of ['clients','vehicles','jobs','docs','templates'])for(const o of j[s]||[]){const e=await get(s,o.id);if(!e||(o.updated||0)>=(e.updated||0))await tx(s,'readwrite',x=>x.put(o))}
   for(const f of j.files||[]){if(!await get('files',f.id)){const blob=await(await fetch(f.data)).blob();await tx('files','readwrite',x=>x.put({id:f.id,clientId:f.clientId,type:f.type,name:f.name,updated:f.updated,blob}))}}}
@@ -235,22 +243,24 @@ const A={
  tab(i){st.tab=i;st.cid=null;render()},back(){st.cid=null;render()},open(i){st.cid=i;st.sub='info';render()},sub(i){st.sub=i;render()},jf(i){st.jf=i;render()},
  close(){$('#m').innerHTML=''},rmRow(i,a){a.parentElement.remove()},addRow(){$('#rows').insertAdjacentHTML('beforeend',rowH())},
  newClient(){clientForm()},editClient(){clientForm(cur())},
- async delClient(){const c=cur();if(!confirm(`Delete ${c.name} and ALL their vehicles, jobs, documents and photos? This cannot be undone.`))return;
+ async delClient(){const c=cur();if(!await sure(`Delete ${c.name} and ALL their vehicles, jobs, documents and photos? This cannot be undone.`))return;
   for(const s of ['vehicles','jobs','docs','files'])for(const o of D[s].filter(x=>x.clientId===c.id))await remove(s,o.id);await remove('clients',c.id);st.cid=null;render()},
  newVeh(){vehForm()},editVeh(i){vehForm(D.vehicles.find(v=>v.id===i))},
- async delVeh(i){if(!confirm('Delete this vehicle?'))return;await remove('vehicles',i);A.close();render()},
+ async delVeh(i){if(!await sure('Delete this vehicle?'))return;await remove('vehicles',i);A.close();render()},
  newJob(){jobForm()},editJob(i){jobForm(D.jobs.find(j=>j.id===i))},
- async delJob(i){if(!confirm('Delete this job?'))return;await remove('jobs',i);A.close();render()},
+ async delJob(i){if(!await sure('Delete this job?'))return;await remove('jobs',i);A.close();render()},
  newText(){textForm()},editText(i){textForm(D.templates.find(t=>t.id===i))},
- async delText(i){if(!confirm('Delete this text? Documents already signed are not affected.'))return;await remove('templates',i);A.close();render()},
+ async delText(i){if(!await sure('Delete this text? Documents already signed are not affected.'))return;await remove('templates',i);A.close();render()},
  editLook(){lookForm()},newDoc(){docEditor()},
  openDoc(i){const d=D.docs.find(x=>x.id===i);d.status==='signed'?docView(d):docEditor(d)},
  clearSig(){sg.x.clearRect(0,0,9999,9999);sg.drawn=false},draft(){saveDoc(false)},sign(){saveDoc(true)},
- async delDoc(i){if(!confirm('Delete this signed document? This cannot be undone.'))return;await remove('docs',i);A.close();render()},
- print(i){const d=D.docs.find(x=>x.id===i),c=D.clients.find(x=>x.id===d.clientId)||{},w=open('','_blank');if(!w)return toast('Allow pop-ups to print');
-  w.document.write(`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:30px auto;padding:0 16px"><h2>${esc(S.appName)}</h2><h3 style="margin-top:14px">${esc(d.title)}</h3><p>Client: ${esc(c.name)} · ${esc(c.phone)}</p><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>`);w.document.close();setTimeout(()=>w.print(),300)},
+ async delDoc(i){if(!await sure('Delete this signed document? This cannot be undone.'))return;await remove('docs',i);A.close();render()},
+ print(i){const d=D.docs.find(x=>x.id===i),c=D.clients.find(x=>x.id===d.clientId)||{};
+  const html=`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:30px auto;padding:0 16px"><h2>${esc(S.appName)}</h2><h3 style="margin-top:14px">${esc(d.title)}</h3><p>Client: ${esc(c.name)} · ${esc(c.phone)}</p><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>`;
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);
+  f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Printing is not available here')}setTimeout(()=>f.remove(),60000)};f.srcdoc=html},
  photo(i){$('#m').innerHTML=`<div class="ov" style="align-items:center"><div class="mc wide"><img data-f="${i}" style="width:100%;border-radius:8px"><div class="row"><button class="btn d s" data-a="delPhoto" data-i="${i}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button></div></div></div>`;hydrate()},
- async delPhoto(i){if(!confirm('Delete this photo?'))return;await remove('files',i);A.close();render()},
+ async delPhoto(i){if(!await sure('Delete this photo?'))return;await remove('files',i);A.close();render()},
  export(){exportAll()},
  async pickFolder(){try{const h=await showDirectoryPicker({mode:'readwrite'});await tx('meta','readwrite',x=>x.put({id:'folder',h}));S.folderName=h.name;await saveS();await syncFolder(false)}catch(e){if(e.name!=='AbortError')toast('Could not use that folder')}},
  syncNow(){syncFolder(false)}};
