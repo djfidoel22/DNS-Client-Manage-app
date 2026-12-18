@@ -144,7 +144,7 @@ function settingsView(){const f=S.folderName;
 <div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
 <div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
 <p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
-<p class="mu" style="text-align:center">App version 2.4 · offline · NZ</p>`}
+<p class="mu" style="text-align:center">App version 2.5 · offline · NZ</p>`}
 
 function clientView(){const c=cur();if(!c){st.cid=null;return clientsView()}
  const subs=[['info','Info'],['veh','Vehicles'],['jobs','Jobs'],['docs','Documents'],['photos','Photos']];
@@ -197,7 +197,7 @@ function docEditor(d){const c=cur();ED=d=d||{clientId:c.id,title:'',text:'',stat
  initSig();
  $('#tpl').onchange=e=>{const t=D.templates.find(x=>x.id===e.target.value);if(!t)return;$('#dx').value=fill(t.body,c,D.jobs.find(j=>j.id===$('#dj').value));if(!$('#dtt').value)$('#dtt').value=t.name}}
 function initSig(){const cv=$('#sig'),r=devicePixelRatio||1;cv.width=cv.offsetWidth*r;cv.height=cv.offsetHeight*r;
- const x=cv.getContext('2d',{desynchronized:true});x.scale(r,r);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#0f172a';
+ const x=cv.getContext('2d');x.scale(r,r);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#0f172a';
  sg={cv,x,drawn:false,id:null,strokes:[],cur:null,l:null,m:null,pw:0,w:S.penW||2.8};
  const p=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top,t:e.timeStamp,pr:e.pointerType==='pen'&&e.pressure>0&&e.pressure!==.5?e.pressure:0}};
  const seg=(a,m0,m1,w)=>{x.lineWidth=w;x.beginPath();x.moveTo(m0.x,m0.y);x.quadraticCurveTo(a.x,a.y,m1.x,m1.y);x.stroke()};
@@ -214,7 +214,7 @@ function initSig(){const cv=$('#sig'),r=devicePixelRatio||1;cv.width=cv.offsetWi
    seg(l,sg.m,mid,sg.pw);sg.cur.segs.push([l,sg.m,mid,sg.pw]);sg.cur.len+=d;sg.l=q;sg.m=mid}
   if(sg.strokes.reduce((a,s)=>a+s.len,0)+sg.cur.len>12)sg.drawn=true};
  cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==sg.id)return;const l=sg.l;seg(l,sg.m,l,sg.pw);sg.cur.segs.push([l,sg.m,l,sg.pw]);sg.strokes.push(sg.cur);sg.cur=null;sg.id=null;sg.drawn=sg.strokes.some(s=>s.len>12)}}
-async function saveDoc(signed){const text=$('#dx').value.trim();if(!text)return toast('Add some text first');if(signed&&!sg.drawn)return toast('The client needs to sign first');
+async function saveDoc(signed){const text=$('#dx').value.trim();if(!text){toast('Choose a text from the list first (or type one), then sign');const t=$('#tpl');t.scrollIntoView({block:'center'});t.focus();return}if(signed&&!sg.drawn)return toast('The client needs to sign first');
  const o={...ED,jobId:$('#dj').value,title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
  if(signed){o.signature=sg.cv.toDataURL('image/png');o.signedAt=new Date().toISOString()}
  await save('docs',o);A.close();render();toast(signed?'Signed and saved':'Draft saved')}
