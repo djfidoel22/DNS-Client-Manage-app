@@ -41,7 +41,7 @@ input,textarea,select{width:100%;padding:10px;border:1px solid var(--b);border-r
 .chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.75rem;font-weight:600;background:var(--chipbg);color:#1e293b}
 .chip.Pending,.chip.draft{background:#fef3c7;color:#92400e}.chip.Inprogress{background:#dbeafe;color:#1e40af}.chip.Done,.chip.signed{background:#dcfce7;color:#166534}.chip.Paid{background:#ccfbf1;color:#115e59}
 .tag{background:#e2e8f0;color:#1e293b;border-radius:5px;padding:1px 7px;font-size:.75rem;margin-left:4px}
-.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:.92rem}.kv span:nth-child(odd){color:var(--m)}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:.92rem}.kv>span:nth-child(odd){color:var(--m)}
 .ov{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
 .mc{background:var(--card);border-radius:14px;padding:20px;width:100%;max-width:520px;margin:auto}.mc.wide{max-width:760px}
 canvas{width:100%;height:min(300px,46vh);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:2px dashed #94a3b8;border-radius:10px;touch-action:none;background:#fff}
@@ -54,7 +54,7 @@ canvas{width:100%;height:min(300px,46vh);user-select:none;-webkit-user-select:no
 #sig{background:linear-gradient(#94a3b8,#94a3b8) no-repeat 5% 78%/90% 1px,#fff}.btn.o.on{border-color:var(--a);color:var(--a)}.ov{overscroll-behavior:contain}
 .cl{display:none}.hand .cl{display:block}.hand .tech{display:none!important}.hand #dx{background:var(--soft);min-height:220px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:560px){.g2{grid-template-columns:1fr}}
-.btn.cp{padding:2px 9px;min-height:28px;font-size:.75rem;margin-left:8px;vertical-align:middle}
+.btn.cp{padding:5px 8px;min-height:34px;min-width:36px;flex:none;line-height:0;margin:0}.cv{display:flex;align-items:center;gap:10px}.cv>span,.cv>a{min-width:0;overflow-wrap:anywhere}.cv+.cv{margin-top:6px}.okb{border:2px solid var(--ok);color:var(--ok);border-radius:10px;padding:14px;font-weight:700;text-align:center;font-size:1.1rem;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -151,7 +151,7 @@ function settingsView(){const f=S.folderName;
 <div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
 <div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
 <p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
-<p class="mu" style="text-align:center">App version 4.0 · offline · NZ</p>`}
+<p class="mu" style="text-align:center">App version 4.2 · offline · NZ</p>`}
 
 function clientView(){const c=cur();if(!c){st.cid=null;return clientsView()}
  const subs=[['info','Info'],['veh','Vehicles'],['jobs','Jobs'],['docs','Documents'],['photos','Photos']];
@@ -159,7 +159,7 @@ function clientView(){const c=cur();if(!c){st.cid=null;return clientsView()}
 <div class="tabs">${subs.map(([k,l])=>`<button class="${st.sub===k?'on':''}" data-a="sub" data-i="${k}">${l}</button>`).join('')}</div>`+subView(c)}
 
 function subView(c){
- if(st.sub==='info')return `<div class="card" style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:0 0 200px;max-width:100%">${idBox(c)}</div><div class="kv" style="flex:1;min-width:250px"><span>Name</span><span>${esc(c.name)}${cp(c.name)}</span><span>Phone</span><span><a href="tel:${esc(c.phone)}" style="font-size:1.2rem">${esc(c.phone)}</a>${cp(c.phone)}</span><span>Email</span><span>${esc(c.email)||'—'}${cp(c.email)}</span><span>Addresses</span><span>${addrs(c).map(x=>`<div>${x.l?`<b>${esc(x.l)}:</b> `:''}${esc(x.a)}${cp(x.a)}</div>`).join('')||'—'}</span><span>Notes</span><span style="white-space:pre-wrap">${esc(c.notes)||'—'}</span></div></div><button class="btn o s" data-a="copyClient">Copy all details</button> <button class="btn d s" data-a="delClient">Delete client</button>`;
+ if(st.sub==='info')return `<div class="card" style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:0 0 200px;max-width:100%">${idBox(c)}</div><div class="kv" style="flex:1;min-width:250px;grid-template-columns:84px 1fr;gap:10px 12px;align-items:center"><span>Name</span><span class="cv"><span>${esc(c.name)}</span>${cp(c.name)}</span><span>Phone</span><span class="cv"><a href="tel:${esc(c.phone)}" style="font-size:1.2rem">${esc(c.phone)}</a>${cp(c.phone)}</span><span>Email</span><span class="cv"><span>${esc(c.email)||'—'}</span>${cp(c.email)}</span><span>Addresses</span><span>${addrs(c).map(x=>`<div class="cv"><span>${x.l?`<b>${esc(x.l)}:</b> `:''}${esc(x.a)}</span>${cp(x.a)}</div>`).join('')||'—'}</span><span>Notes</span><span style="white-space:pre-wrap">${esc(c.notes)||'—'}</span></div></div><button class="btn o s" data-a="copyClient">Copy all details</button> <button class="btn d s" data-a="delClient">Delete client</button>`;
  if(st.sub==='veh'){const vs=D.vehicles.filter(v=>v.clientId===c.id);
   return `<div class="bar"><span class="sp"></span><button class="btn" data-a="newVeh">+ Add vehicle</button></div>`+(vs.map(v=>`<div class="card"><div class="row"><strong>${esc(vtxt(v))}</strong><span class="sp"></span><button class="btn o s" data-a="editVeh" data-i="${v.id}">✏️ Edit</button></div><div class="kv">${v.fields.map(f=>`<span>${esc(f.k)}</span><span>${esc(f.v)||'—'}</span>`).join('')}</div></div>`).join('')||'<div class="card mu">No vehicles yet.</div>')}
  if(st.sub==='jobs'){const js=D.jobs.filter(j=>j.clientId===c.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),tot=js.reduce((s,j)=>s+(+j.amount||0),0),paid=js.filter(j=>j.status==='Paid').reduce((s,j)=>s+(+j.amount||0),0);
@@ -188,13 +188,13 @@ const findVeh=r=>{r=(r||'').toUpperCase().replace(/\s/g,'');return r.length>=3?D
 const jobSum=j=>{const c=D.clients.find(x=>x.id===j.clientId)||{},v=D.vehicles.find(x=>x.id===j.vehicleId);return `<div class="card" style="margin:4px 0"><div class="kv"><span>Client</span><span><b>${esc(c.name)}</b> · ${esc(c.phone)}</span><span>Email</span><span>${esc(c.email)||'—'}</span><span>Job address</span><span>${esc(j.address||c.address)||'—'}</span>${v?v.fields.filter(f=>f.v).map(f=>`<span>${esc(f.k)}</span><span>${esc(f.v)}</span>`).join(''):''}</div></div>`};
 function quickForm(){const td=today(),fd=(...a)=>'<div>'+fld(...a)+'</div>';
  modal('⚡ Quick job','<input type="hidden" name="cid"><input type="hidden" name="vid"><h4>Customer</h4><div class="g2">'+fd('Phone *','phone','','tel','required')+fd('Full name *','name','','text','required')+'</div><div id="dupc"></div><div class="g2">'+fd('Email','email','','email')+'<div><label>Address</label><input name="address" list="adl" autocomplete="off"><datalist id="adl"></datalist></div>'+'</div>'+
- '<h4>Vehicle</h4><div class="g2">'+DEF.map((k,n)=>fd(k,'f'+n,'','text',n===0?'style="text-transform:uppercase" autocomplete="off"':'')).join('')+'</div><div id="dupv"></div>'+
+ '<label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:12px"><input type="checkbox" name="idv" style="width:auto"> ID verified (no photo)</label><h4>Vehicle</h4><div class="g2">'+DEF.map((k,n)=>fd(k,'f'+n,'','text',n===0?'style="text-transform:uppercase" autocomplete="off"':'')).join('')+'</div><div id="dupv"></div>'+
  '<h4>Job</h4><div class="g2">'+fd('Job *','title','Lockout','text','required')+fd('Date','date',td,'date')+`<div><label>Status</label><select name="status">${STAT.map(x=>`<option>${x}</option>`).join('')}</select></div>`+fd('Amount (NZD)','amount','','number','step="0.01"')+fd('Invoice #','invoice')+'</div><label>Job notes</label><textarea name="notes" rows="2"></textarea>'+
  `<h4>Document to sign</h4><select name="tpl"><option value="">— choose after saving —</option><option value="none">No document now</option>${D.templates.map(t=>`<option value="${t.id}" ${t.id===S.lastTpl?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`,
  async f=>{const o=Object.fromEntries(f),ph=dg(o.phone);
   let c=(o.cid&&D.clients.find(x=>x.id===o.cid))||(ph&&D.clients.find(x=>dg(x.phone)===ph));
   const ad=(o.address||'').trim(),al=c?addrs(c).map(x=>({...x})):[];if(ad&&!al.some(x=>x.a.toLowerCase()===ad.toLowerCase()))al.push({l:'',a:ad});
-  c=c?await save('clients',{...c,email:o.email||c.email||'',addresses:al,address:al[0]?al[0].a:''}):await save('clients',{name:o.name,phone:o.phone,email:o.email,addresses:al,address:al[0]?al[0].a:'',notes:''});
+  c=c?await save('clients',{...c,email:o.email||c.email||'',addresses:al,address:al[0]?al[0].a:'',...(o.idv?{idVerified:true,idVerifiedOn:today()}:{})}):await save('clients',{name:o.name,phone:o.phone,email:o.email,addresses:al,address:al[0]?al[0].a:'',notes:'',...(o.idv?{idVerified:true,idVerifiedOn:today()}:{})});
   const vals=DEF.map((k,n)=>(o['f'+n]||'').trim());vals[0]=vals[0].toUpperCase();
   let v=(o.vid&&D.vehicles.find(x=>x.id===o.vid))||(vals[0]&&D.vehicles.find(x=>x.clientId===c.id&&fv(x,'Rego').toUpperCase()===vals[0]));
   if(vals.some(Boolean)){let fl;if(v){fl=v.fields.map(x=>({...x}));DEF.forEach((k,n)=>{if(!vals[n])return;const e=fl.find(x=>x.k.toLowerCase()===k.toLowerCase());e?e.v=vals[n]:fl.push({k,v:vals[n]})})}else fl=DEF.map((k,n)=>({k,v:vals[n]}));
@@ -216,18 +216,22 @@ function range(){const d=new Date();d.setHours(0,0,0,0);const p=st.per||'Month',
  else if(p==='Month'){a=new Date(d.getFullYear(),d.getMonth()+o,1);b=new Date(a.getFullYear(),a.getMonth()+1,1);l=f(a,{month:'long',year:'numeric'})}
  else{a=new Date(d.getFullYear()+o,0,1);b=new Date(a.getFullYear()+1,0,1);l=''+a.getFullYear()}
  return{a:ymd(a),b:ymd(b),l}}
-const NOPRINT=['notes'];
+const PRINTK=['client','phone','email','address','job','rego','make','model','year','vin','colour','color'],okRows=r=>r.filter(x=>PRINTK.includes(String(x[0]).toLowerCase()));
+const nzd=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(x||'');return m?m[3]+'/'+m[2]+'/'+m[1]:(x||'')};
+const jobDate=d=>d.jobDate||(D.jobs.find(x=>x.id===d.jobId)||{}).date||'';
 function buildInfo(cid,jid,vid){const c=D.clients.find(x=>x.id===cid)||{},j=D.jobs.find(x=>x.id===jid),v=D.vehicles.find(x=>x.id===(vid||(j&&j.vehicleId)));
  const r=[['Client',c.name],['Phone',c.phone],['Email',c.email],['Address',(j&&j.address)||c.address]];
- if(v)v.fields.filter(f=>!NOPRINT.includes(f.k.toLowerCase())).forEach(f=>r.push([f.k,f.v]));
- if(j)r.push(['Job',j.title],['Job date',j.date],['Invoice #',j.invoice]);
- return r.filter(x=>x[1]!==''&&x[1]!=null)}
-const docInfo=d=>d.info||buildInfo(d.clientId,d.jobId,d.vehicleId);
+ if(v)v.fields.forEach(f=>r.push([f.k,f.v]));
+ if(j)r.push(['Job',j.title]);
+ return okRows(r.filter(x=>x[1]!==''&&x[1]!=null))}
+const docInfo=d=>okRows(d.info||buildInfo(d.clientId,d.jobId,d.vehicleId));
 const infoHtml=r=>`<div class="kv">${r.map(([k,v])=>`<span>${esc(k)}</span><span><b>${esc(v)}</b></span>`).join('')}</div>`;
 const docRef=d=>{const j=D.jobs.find(x=>x.id===d.jobId),v=D.vehicles.find(x=>x.id===(d.vehicleId||(j&&j.vehicleId)));return[j&&j.title,v&&vtxt(v)].filter(Boolean).join(' · ')};
-const cp=v=>v?`<button type="button" class="btn o s cp" data-a="copy" data-i="${esc(v)}">Copy</button>`:'';
+const cp=v=>v?`<button type="button" class="btn o cp" data-a="copy" data-i="${esc(v)}" aria-label="Copy" title="Copy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button>`:'';
+const OKB='<div style="border:2px solid #16a34a;color:#16a34a;border-radius:10px;padding:10px 14px;font-weight:700;white-space:nowrap;height:fit-content">✓ ID verified</div>';
 const idFile=c=>D.files.find(f=>f.clientId===c.id&&f.kind==='id');
-const idBox=c=>{const f=idFile(c);return f?`<img data-f="${f.id}" data-a="photo" data-i="${f.id}" style="width:100%;border-radius:8px;border:1px solid var(--b);cursor:pointer"><div class="row"><button class="btn o s" data-a="idPhoto">Retake</button><button class="btn d s" data-a="delId">Remove</button></div>`:`<button class="btn o" data-a="idPhoto" style="width:100%;height:130px">🪪 Add photo ID</button>`};
+const idBox=c=>{const f=idFile(c);if(f)return `<img data-f="${f.id}" data-a="photo" data-i="${f.id}" style="width:100%;border-radius:8px;border:1px solid var(--b);cursor:pointer"><div class="row"><button class="btn o s" data-a="idPhoto">Retake</button><button class="btn d s" data-a="delId">Remove</button></div>`;
+ return (c.idVerified?`<div class="okb">✓ ID verified<br><small>${esc(nzd(c.idVerifiedOn))}</small></div>`:'')+`<button class="btn o" data-a="idPhoto" style="width:100%;${c.idVerified?'':'height:110px'}">🪪 Add photo ID</button><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:10px"><input type="checkbox" data-ch="idver" style="width:auto" ${c.idVerified?'checked':''}> ID verified (no photo)</label>`};
 let STREAM=null,IDBL=null,IDR=1.586,IDF=null;
 function idLay(){const v=$('#idv'),bx=$('#idbox'),fr=$('#idfr');if(!v||!bx||!fr)return;const vw=v.videoWidth||1280,vh=v.videoHeight||720,ar=vw/vh;
  bx.style.aspectRatio=ar;bx.style.maxWidth=`calc(60vh * ${ar})`;
@@ -250,8 +254,8 @@ async function docImg(d){const W=1000,c=document.createElement('canvas'),x=c.get
  for(const para of d.text.split('\n')){let l='';for(const w of para.split(' ')){const t=l?l+' '+w:w;if(x.measureText(t).width>W-100&&l){L.push(l);l=w}else l=t}L.push(l)}
  const sig=new Image();sig.src=d.signature;await sig.decode();const idi=d.idImg?new Image():null;if(idi){idi.src=d.idImg;await idi.decode()}const sh=140,sw=Math.min(500,sig.width*sh/sig.height),y0=Math.max(165+I.length*32+50,idi?170+250*idi.height/idi.width:0);
  c.width=W;c.height=y0+L.length*38+sh+130;x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#0f172a';
- x.font='bold 34px sans-serif';x.fillText(S.appName,50,70);x.font='bold 28px sans-serif';x.fillText(d.title,50,120);
- x.font='23px sans-serif';I.forEach((l,i)=>x.fillText(l,50,165+i*32));if(idi)x.drawImage(idi,W-300,140,250,250*idi.height/idi.width);
+ x.font='bold 34px sans-serif';x.fillText(S.appName,50,70);x.font='bold 28px sans-serif';x.fillText(d.title,50,120);x.textAlign='right';x.font='bold 26px sans-serif';x.fillText(nzd(jobDate(d)||d.signedAt),W-50,70);x.textAlign='left';
+ x.font='23px sans-serif';I.forEach((l,i)=>x.fillText(l,50,165+i*32));if(idi)x.drawImage(idi,W-300,140,250,250*idi.height/idi.width);else if(d.idOk){x.strokeStyle='#16a34a';x.lineWidth=4;x.strokeRect(W-300,140,250,70);x.fillStyle='#16a34a';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('✓ ID verified',W-175,186);x.textAlign='left';x.fillStyle='#0f172a'}
  x.font='26px sans-serif';L.forEach((l,i)=>x.fillText(l,50,y0+i*38));const y=y0+L.length*38+20;x.drawImage(sig,50,y,sw,sh);
  x.fillRect(50,y+sh+4,sw,2);x.font='22px sans-serif';x.fillText((d.signer||'')+' — '+fmt(d.signedAt),50,y+sh+40);return new Promise(r=>c.toBlob(r,'image/png'))}
 
@@ -276,7 +280,7 @@ function lookForm(){modal('Appearance',fld('Company / app name','appName',S.appN
 
 /* ---------- documents (editable text + signature) ---------- */
 function fill(t,c,j,vv){const v=vv||D.vehicles.find(x=>x.id===(j&&j.vehicleId))||D.vehicles.find(x=>x.clientId===c.id);
- const m={...Object.fromEntries((v?v.fields:[]).map(f=>[f.k.toLowerCase().replace(/\W/g,''),f.v])),invoice:j&&j.invoice,name:c.name,phone:c.phone,email:c.email,address:(j&&j.address)||c.address,date:new Date().toLocaleDateString('en-NZ'),rego:v?fv(v,'Rego'):'',vehicle:v?vtxt(v):'',job:j?j.title:''};
+ const m={...Object.fromEntries((v?v.fields:[]).map(f=>[f.k.toLowerCase().replace(/\W/g,''),f.v])),invoice:j&&j.invoice,name:c.name,phone:c.phone,email:c.email,address:(j&&j.address)||c.address,date:new Date().toLocaleDateString('en-NZ'),rego:v?fv(v,'Rego'):'',vehicle:v?([fv(v,'Make'),fv(v,'Model')].filter(Boolean).join(' ')||''):'',job:j?j.title:''};
  return t.replace(/\{\{(\w+)\}\}/g,(x,k)=>m[k]||'__________')}
 let HAND=false;
 function docEditor(d,o={}){const c=cur();HAND=false;ED=d=d||{clientId:c.id,title:'',text:'',status:'draft'};if(o.job)d.jobId=o.job;
@@ -285,7 +289,7 @@ function docEditor(d,o={}){const c=cur();HAND=false;ED=d=d||{clientId:c.id,title
 <div class="tech"><label>Choose a text</label><select id="tpl"><option value="">— Blank / my own —</option>${D.templates.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
 <div class="g2"><div><label>Job this document is for</label><select id="dj"><option value="">—</option>${js.map(j=>`<option value="${j.id}" ${j.id===d.jobId?'selected':''}>${esc(j.title)} (${esc(j.date||'')})</option>`).join('')}</select></div>
 <div><label>Vehicle</label><select id="dv"><option value="">—</option>${vs.map(v=>`<option value="${v.id}" ${v.id===v0?'selected':''}>${esc(vtxt(v))}</option>`).join('')}</select></div></div>
-<label>Title</label><input id="dtt" value="${esc(d.title)}">${idFile(c)?`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="dwid" style="width:auto" ${d.withId===false?'':'checked'}> Include photo ID on the printed document</label>`:''}</div>
+<label>Title</label><input id="dtt" value="${esc(d.title)}">${idFile(c)||c.idVerified?`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="dwid" style="width:auto" ${d.withId===false?'':'checked'}> ${idFile(c)?'Include photo ID on the printed document':'Show “ID verified” on the printed document'}</label>`:''}</div>
 <div class="card" style="margin:12px 0 0"><small>This document refers to</small><div id="dinfo"></div></div>
 <label class="tech">Document text — edit or paste anything</label><textarea id="dx" rows="9" style="margin-top:10px">${esc(d.text)}</textarea>
 <label>Client signature</label><input id="sn" placeholder="Printed name" value="${esc(d.signer||c.name)}" style="margin-bottom:8px">
@@ -295,7 +299,7 @@ function docEditor(d,o={}){const c=cur();HAND=false;ED=d=d||{clientId:c.id,title
 <div class="row cl"><button class="btn o big" data-a="clearSig">Clear</button><span class="sp"></span><button class="btn big" data-a="sign">✔ I agree — sign</button></div>
 <p class="cl mu" style="text-align:center;margin-top:10px"><a href="#" data-a="unhand">Technician: back</a></p></div></div>`;
  initSig();
- const upd=()=>{const h=infoHtml(buildInfo(c.id,$('#dj').value,$('#dv').value)),f=idFile(c),w=$('#dwid')&&$('#dwid').checked&&f;$('#dinfo').innerHTML=w?`<div style="display:flex;gap:14px;flex-wrap:wrap"><img data-f="${f.id}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)"><div style="flex:1;min-width:220px">${h}</div></div>`:h;hydrate()},cj=()=>D.jobs.find(j=>j.id===$('#dj').value),cv=()=>D.vehicles.find(v=>v.id===$('#dv').value);
+ const upd=()=>{const h=infoHtml(buildInfo(c.id,$('#dj').value,$('#dv').value)),f=idFile(c),on=$('#dwid')&&$('#dwid').checked,side=on?(f?`<img data-f="${f.id}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)">`:(c.idVerified?OKB:'')):'';$('#dinfo').innerHTML=side?`<div style="display:flex;gap:14px;flex-wrap:wrap">${side}<div style="flex:1;min-width:220px">${h}</div></div>`:h;hydrate()},cj=()=>D.jobs.find(j=>j.id===$('#dj').value),cv=()=>D.vehicles.find(v=>v.id===$('#dv').value);
  const refill=()=>{const t=D.templates.find(x=>x.id===$('#tpl').value);if(t&&($('#dx').value===FILLED||!$('#dx').value.trim()))FILLED=$('#dx').value=fill(t.body,c,cj(),cv());upd()};
  $('#tpl').onchange=e=>{const t=D.templates.find(x=>x.id===e.target.value);if(!t)return;FILLED=$('#dx').value=fill(t.body,c,cj(),cv());if(!$('#dtt').value)$('#dtt').value=t.name;upd()};
  $('#dj').onchange=()=>{const j=cj();if(j&&j.vehicleId)$('#dv').value=j.vehicleId;refill()};$('#dv').onchange=refill;
@@ -321,11 +325,11 @@ function initSig(){const cv=$('#sig'),c2=$('#sig2'),r=devicePixelRatio||1;cv.wid
  cv.addEventListener('onpointerrawupdate'in window?'pointerrawupdate':'pointermove',mv);
  cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==sg.id)return;y.clearRect(0,0,9999,9999);seg(sg.l,sg.m,sg.raw,sg.pw);sg.cur.segs.push([sg.l,sg.m,sg.raw,sg.pw]);sg.strokes.push(sg.cur);sg.cur=null;sg.id=null;sg.drawn=sg.strokes.some(s=>s.len>12)}}
 async function saveDoc(signed){const text=$('#dx').value.trim();if(!text){toast('Choose a text from the list first (or type one), then sign');const t=$('#tpl');t.scrollIntoView({block:'center'});t.focus();return}if(signed&&!sg.drawn)return toast('The client needs to sign first');
- const idf=idFile(cur()),wid=!!($('#dwid')&&$('#dwid').checked);const o={...ED,jobId:$('#dj').value,vehicleId:$('#dv').value,withId:wid,idImg:wid&&idf?await b64(idf.blob):'',info:buildInfo(ED.clientId,$('#dj').value,$('#dv').value),title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
+ const idf=idFile(cur()),wid=!!($('#dwid')&&$('#dwid').checked);const o={...ED,jobId:$('#dj').value,vehicleId:$('#dv').value,jobDate:((D.jobs.find(x=>x.id===$('#dj').value)||{}).date)||'',withId:wid,idImg:wid&&idf?await b64(idf.blob):'',idOk:wid&&!idf&&!!cur().idVerified,info:buildInfo(ED.clientId,$('#dj').value,$('#dv').value),title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
  if(signed){o.signature=sg.cv.toDataURL('image/png');o.signedAt=new Date().toISOString()}
  await save('docs',o);if($('#tpl').value){S.lastTpl=$('#tpl').value;saveS()}const h=HAND;HAND=false;A.close();render();
  if(signed&&h)$('#m').innerHTML=`<div class="ov" style="align-items:center"><div class="mc" style="text-align:center"><h2>Thank you ✔</h2><p style="margin:12px 0">Your signature has been saved. Please hand the tablet back.</p><button class="btn big" data-a="close">Back to technician</button></div></div>`;else toast(signed?'Signed and saved':'Draft saved')}
-function docView(d){$('#m').innerHTML=`<div class="ov"><div class="mc wide"><h3>${esc(d.title)} ${chip('signed')}</h3><small>Signed ${fmt(d.signedAt)} by ${esc(d.signer)}</small><div class="card" style="margin:10px 0;display:flex;gap:14px;flex-wrap:wrap">${d.idImg?`<img src="${d.idImg}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)">`:''}<div style="flex:1;min-width:220px">${infoHtml(docInfo(d))}</div></div><div class="doc">${esc(d.text)}</div><img class="sigimg" src="${d.signature}"><div class="row"><button class="btn d s" data-a="delDoc" data-i="${d.id}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button><button class="btn o" data-a="share" data-i="${d.id}">Share</button><button class="btn" data-a="print" data-i="${d.id}">Print / Save PDF</button></div></div></div>`}
+function docView(d){$('#m').innerHTML=`<div class="ov"><div class="mc wide"><h3>${esc(d.title)} ${chip('signed')}</h3><small>${jobDate(d)?'Job date '+esc(nzd(jobDate(d)))+' · ':''}Signed ${fmt(d.signedAt)} by ${esc(d.signer)}</small><div class="card" style="margin:10px 0;display:flex;gap:14px;flex-wrap:wrap">${d.idImg?`<img src="${d.idImg}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)">`:(d.idOk?OKB:'')}<div style="flex:1;min-width:220px">${infoHtml(docInfo(d))}</div></div><div class="doc">${esc(d.text)}</div><img class="sigimg" src="${d.signature}"><div class="row"><button class="btn d s" data-a="delDoc" data-i="${d.id}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button><button class="btn o" data-a="share" data-i="${d.id}">Share</button><button class="btn" data-a="print" data-i="${d.id}">Print / Save PDF</button></div></div></div>`}
 
 /* ---------- backup, import, folder ---------- */
 function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
@@ -371,7 +375,7 @@ const A={
  clearSig(){sg.strokes=[];sg.redraw()},undoSig(){sg.strokes.pop();sg.redraw()},pen(i){sg.w=+i;S.penW=+i;saveS();document.querySelectorAll('[data-a=pen]').forEach(b=>b.classList.toggle('on',+b.dataset.i===sg.w))},draft(){saveDoc(false)},sign(){saveDoc(true)},
  async delDoc(i){if(!await sure('Delete this signed document? You can restore it from the Trash for 30 days.'))return;await del1('docs',i);A.close();render()},
  print(i){const d=D.docs.find(x=>x.id===i),c=D.clients.find(x=>x.id===d.clientId)||{};
-  const html=`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:30px auto;padding:0 16px"><h2>${esc(S.appName)}</h2><h3 style="margin-top:14px">${esc(d.title)}</h3><div style="display:flex;gap:20px;align-items:flex-start;margin:10px 0"><table style="border-collapse:collapse">${docInfo(d).map(([k,v])=>`<tr><td style="padding:3px 16px 3px 0;color:#555">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>${d.idImg?`<img src="${d.idImg}" style="width:210px;border:1px solid #999;border-radius:6px">`:''}</div><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>`;
+  const html=`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:20px auto;padding:0 16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px"><div><h2>${esc(S.appName)}</h2><h3 style="margin-top:8px">${esc(d.title)}</h3></div><div style="text-align:right;white-space:nowrap"><small style="color:#555">Job date</small><br><b>${esc(nzd(jobDate(d)||d.signedAt))}</b></div></div><div style="display:flex;gap:20px;align-items:flex-start;margin:10px 0"><table style="border-collapse:collapse">${docInfo(d).map(([k,v])=>`<tr><td style="padding:2px 16px 2px 0;color:#555">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>${d.idImg?`<img src="${d.idImg}" style="width:210px;border:1px solid #999;border-radius:6px">`:(d.idOk?OKB:'')}</div><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>`;
   const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);
   f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Printing is not available here')}setTimeout(()=>f.remove(),60000)};f.srcdoc=html},
  photo(i){$('#m').innerHTML=`<div class="ov" style="align-items:center"><div class="mc wide"><img data-f="${i}" style="width:100%;border-radius:8px"><div class="row"><button class="btn d s" data-a="delPhoto" data-i="${i}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button></div></div></div>`;hydrate()},
@@ -410,6 +414,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='q')return void
  if(f.id==='qf'&&t.name==='f0'){f.elements.vid.value='';$('#dupv').innerHTML=findVeh(t.value).map(v=>`<div class="alert">⚠ ${esc(vtxt(v))} — ${esc(cname(v.clientId))}<button type="button" class="btn s" data-a="useV" data-i="${v.id}">Use this vehicle</button></div>`).join('')}});
 document.addEventListener('change',async e=>{const t=e.target,k=t.dataset.ch;if(!k)return;
  if(k==='import'){await importFile(t.files[0]);t.value=''}
+ if(k==='idver'){const c=cur();await save('clients',{...c,idVerified:t.checked,idVerifiedOn:t.checked?today():''});render()}
  if(k==='idfile'&&t.files[0]){IDBL=await shrink(t.files[0]);await A.idSave();t.value=''}
  if(k==='photo'){for(const f of t.files){try{const blob=await shrink(f);await tx('files','readwrite',x=>x.put({id:uid(),clientId:st.cid,blob,type:'image/jpeg',name:f.name,updated:Date.now()}))}catch(err){toast('Could not save photo')}}dirty();await refresh('files');t.value='';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sig'))A.close()});
