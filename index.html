@@ -55,6 +55,7 @@ canvas{width:100%;height:min(300px,46vh);user-select:none;-webkit-user-select:no
 .cl{display:none}.hand .cl{display:block}.hand .tech{display:none!important}.hand #dx{background:var(--soft);min-height:220px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:560px){.g2{grid-template-columns:1fr}}
 .btn.cp{padding:5px 8px;min-height:34px;min-width:36px;flex:none;line-height:0;margin:0}.cv{display:flex;align-items:center;gap:10px}.cv>span,.cv>a{min-width:0;overflow-wrap:anywhere}.cv+.cv{margin-top:6px}.okb{border:2px solid var(--ok);color:var(--ok);border-radius:10px;padding:14px;font-weight:700;text-align:center;font-size:1.1rem;margin-bottom:8px}
+details summary{cursor:pointer;color:var(--m);margin:8px 0;font-size:.9rem}details .kv{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -72,7 +73,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmt=x=>{const d=new Date(x);return isNaN(d)?(x||''):d.toLocaleString('en-NZ',{dateStyle:'medium',timeStyle:x&&String(x).length>10?'short':undefined})};
 const b64=b=>new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(b)});
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)};
-async function shrink(file,max=1600){const b=await createImageBitmap(file),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+async function shrink(file,max=2000){const b=await createImageBitmap(file),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
 
 /* ---------- storage (IndexedDB: survives app updates; schema only ever grows) ---------- */
 const STORES=['clients','vehicles','jobs','docs','templates','files','meta','trash'];
@@ -84,7 +85,7 @@ const tx=(s,m,f)=>new Promise((res,rej)=>{const t=db.transaction(s,m),q=f(t.obje
 const all=s=>tx(s,'readonly',o=>o.getAll()),get=(s,id)=>tx(s,'readonly',o=>o.get(id));
 const dirty=()=>{clearTimeout(dt);dt=setTimeout(()=>syncFolder(true),3000)};
 const put=(s,o)=>{o.updated=Date.now();dirty();return tx(s,'readwrite',x=>x.put(o))};
-let D={clients:[],vehicles:[],jobs:[],docs:[],templates:[],files:[],trash:[]},S={},st={tab:'today',cid:null,sub:'info',jf:'All'},ED=null,sg={};
+let D={clients:[],vehicles:[],jobs:[],docs:[],templates:[],files:[],trash:[]},S={},st={op:{},tab:'today',cid:null,sub:'info',jf:'All'},ED=null,sg={};
 const refresh=async s=>{D[s]=await all(s)};
 const save=async(s,o)=>{o.id=o.id||uid();await put(s,o);await refresh(s);return o};
 const remove=async(s,id)=>{await tx(s,'readwrite',x=>x.delete(id));await refresh(s);dirty()};
@@ -151,14 +152,36 @@ function settingsView(){const f=S.folderName;
 <div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
 <div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
 <p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
-<p class="mu" style="text-align:center">App version 4.2 · offline · NZ</p>`}
+<p class="mu" style="text-align:center">App version 5.0 · offline · NZ</p>`}
 
+const phBtns=k=>`<div class="row" style="margin:8px 0 0"><label class="btn o s" style="margin:0">📷 Photo<input type="file" accept="image/*" capture="environment" data-ch="photo" ${k} hidden></label><label class="btn o s" style="margin:0">🖼️ Gallery<input type="file" accept="image/*" multiple data-ch="photo" ${k} hidden></label></div>`;
+const phGrid=l=>`<div class="photos" style="grid-template-columns:repeat(auto-fill,minmax(72px,1fr));margin:8px 0">${l.map(p=>`<img data-f="${p.id}" data-a="photo" data-i="${p.id}" style="height:72px">`).join('')}</div>`;
+const vph=v=>{const l=D.files.filter(f=>f.vehicleId===v.id&&f.kind!=='id'&&!D.jobs.some(j=>j.id===f.jobId));return `<details data-op="${v.id}" ${st.op[v.id]?'open':''}><summary>📷 Vehicle photos (${l.length})</summary>${l.length?phGrid(l):'<p class="mu" style="margin:6px 0">General photos of this car, not tied to a job.</p>'}${phBtns(`data-veh="${v.id}"`)}</details>`};
+const docRow=d=>`<div class="item" style="padding:10px;margin:6px 0" data-a="openDoc" data-i="${d.id}"><span>📄 ${esc(d.title)}<br><small>${d.status==='signed'?'Signed '+esc(fmt(d.signedAt)):'Draft'}</small></span>${chip(d.status)}</div>`;
+const jobCard=j=>{const ds=D.docs.filter(d=>d.jobId===j.id),ps=D.files.filter(f=>f.jobId===j.id&&f.kind!=='id');
+ return `<div class="card" style="margin:8px 0;background:var(--soft)"><div class="row" style="margin:0"><div><strong>${esc(j.title)}</strong><br><small>${esc(nzd(j.date))}${j.address?' · '+esc(j.address):''}${j.amount!==''&&j.amount!=null?' · '+money(j.amount):''}</small></div><span class="sp"></span>${chip(j.status)}<button class="btn o s" data-a="editJob" data-i="${j.id}">✏️ Edit</button></div>
+${ds.map(docRow).join('')}${ps.length?`<details data-op="${j.id}" ${st.op[j.id]?'open':''}><summary>📷 Photos (${ps.length})</summary>${phGrid(ps)}</details>`:''}
+<div class="row" style="margin:8px 0 0"><button class="btn o s" data-a="newDocFor" data-i="${j.id}">+ Document</button><label class="btn o s" style="margin:0">📷 Photo<input type="file" accept="image/*" capture="environment" data-ch="photo" data-job="${j.id}" hidden></label><label class="btn o s" style="margin:0">🖼️ Gallery<input type="file" accept="image/*" multiple data-ch="photo" data-job="${j.id}" hidden></label></div></div>`};
+const vehCard=v=>{const js=D.jobs.filter(j=>j.vehicleId===v.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),ds=D.docs.filter(d=>d.vehicleId===v.id&&!D.jobs.some(j=>j.id===d.jobId));
+ return `<div class="card"><div class="row" style="margin:0"><div><strong style="font-size:1.1rem">${esc(vtxt(v))}</strong><br><small>${esc([fv(v,'Year'),fv(v,'Colour')].filter(Boolean).join(' · '))}${js.length?(fv(v,'Year')||fv(v,'Colour')?' · ':'')+js.length+' job'+(js.length>1?'s':''):''}</small></div><span class="sp"></span><button class="btn o s" data-a="editVeh" data-i="${v.id}">✏️ Edit</button><button class="btn s" data-a="newJobFor" data-i="${v.id}">+ Job</button></div>
+<details><summary>Vehicle details</summary><div class="kv">${v.fields.map(f=>`<span>${esc(f.k)}</span><span>${esc(f.v)||'—'}</span>`).join('')}</div></details>
+${vph(v)}${js.map(jobCard).join('')||'<p class="mu" style="margin:10px 0">No jobs for this vehicle yet.</p>'}${ds.length?'<h4>Documents without a job</h4>'+ds.map(docRow).join(''):''}</div>`};
+function mainView(c){const js=D.jobs.filter(j=>j.clientId===c.id),sum=l=>l.reduce((a,j)=>a+(+j.amount||0),0),vs=D.vehicles.filter(v=>v.clientId===c.id),
+ nov=js.filter(j=>!vs.some(v=>v.id===j.vehicleId)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),
+ od=D.docs.filter(d=>d.clientId===c.id&&!D.jobs.some(j=>j.id===d.jobId)&&!vs.some(v=>v.id===d.vehicleId)),
+ up=D.files.filter(f=>f.clientId===c.id&&f.kind!=='id'&&!D.jobs.some(j=>j.id===f.jobId)&&!vs.some(v=>v.id===f.vehicleId));
+ return `<div class="bar"><span class="mu">Billed ${money(sum(js))} · Paid ${money(sum(js.filter(j=>j.status==='Paid')))}</span><span class="sp"></span><button class="btn o" data-a="newVeh">+ Vehicle</button><button class="btn o" data-a="newJob">+ Job</button><button class="btn o" data-a="newDoc">+ Document</button></div>`+
+ (vs.map(vehCard).join('')||'<div class="card mu">No vehicles yet. Add one, then add jobs to it.</div>')+
+ (nov.length?`<div class="card"><strong>Jobs without a vehicle</strong>${nov.map(jobCard).join('')}</div>`:'')+
+ (od.length?`<div class="card"><strong>Other documents</strong>${od.map(docRow).join('')}</div>`:'')+
+ (up.length?`<div class="card"><strong>Photos not assigned to a job</strong><p class="mu" style="margin:4px 0 8px">Tap a photo to move it to a job.</p><div class="photos">${up.map(p=>`<img data-f="${p.id}" data-a="photo" data-i="${p.id}">`).join('')}</div></div>`:'')}
 function clientView(){const c=cur();if(!c){st.cid=null;return clientsView()}
- const subs=[['info','Info'],['veh','Vehicles'],['jobs','Jobs'],['docs','Documents'],['photos','Photos']];
+ const subs=[['main','Vehicles & jobs'],['info','Info'],['docs','All documents'],['photos','All photos']];
  return `<div class="bar"><button class="btn o" data-a="back">‹ Back</button><h2>${esc(c.name)}</h2><span class="sp"></span><button class="btn o" data-a="editClient">✏️ Edit</button></div>
 <div class="tabs">${subs.map(([k,l])=>`<button class="${st.sub===k?'on':''}" data-a="sub" data-i="${k}">${l}</button>`).join('')}</div>`+subView(c)}
 
 function subView(c){
+ if(st.sub==='main')return mainView(c);
  if(st.sub==='info')return `<div class="card" style="display:flex;gap:16px;flex-wrap:wrap"><div style="flex:0 0 200px;max-width:100%">${idBox(c)}</div><div class="kv" style="flex:1;min-width:250px;grid-template-columns:84px 1fr;gap:10px 12px;align-items:center"><span>Name</span><span class="cv"><span>${esc(c.name)}</span>${cp(c.name)}</span><span>Phone</span><span class="cv"><a href="tel:${esc(c.phone)}" style="font-size:1.2rem">${esc(c.phone)}</a>${cp(c.phone)}</span><span>Email</span><span class="cv"><span>${esc(c.email)||'—'}</span>${cp(c.email)}</span><span>Addresses</span><span>${addrs(c).map(x=>`<div class="cv"><span>${x.l?`<b>${esc(x.l)}:</b> `:''}${esc(x.a)}</span>${cp(x.a)}</div>`).join('')||'—'}</span><span>Notes</span><span style="white-space:pre-wrap">${esc(c.notes)||'—'}</span></div></div><button class="btn o s" data-a="copyClient">Copy all details</button> <button class="btn d s" data-a="delClient">Delete client</button>`;
  if(st.sub==='veh'){const vs=D.vehicles.filter(v=>v.clientId===c.id);
   return `<div class="bar"><span class="sp"></span><button class="btn" data-a="newVeh">+ Add vehicle</button></div>`+(vs.map(v=>`<div class="card"><div class="row"><strong>${esc(vtxt(v))}</strong><span class="sp"></span><button class="btn o s" data-a="editVeh" data-i="${v.id}">✏️ Edit</button></div><div class="kv">${v.fields.map(f=>`<span>${esc(f.k)}</span><span>${esc(f.v)||'—'}</span>`).join('')}</div></div>`).join('')||'<div class="card mu">No vehicles yet.</div>')}
@@ -201,7 +224,7 @@ function quickForm(){const td=today(),fd=(...a)=>'<div>'+fld(...a)+'</div>';
    v=await save('vehicles',{...(v||{clientId:c.id}),fields:fl})}
   const j=await save('jobs',{clientId:c.id,title:o.title,date:o.date||td,status:o.status,vehicleId:v?v.id:'',address:ad,invoice:o.invoice,amount:o.amount===''?'':+o.amount,notes:o.notes});
   st.tab='clients';st.cid=c.id;A.close();
-  if(o.tpl==='none'){st.sub='jobs';render()}else{st.sub='docs';render();docEditor(null,{tpl:o.tpl,job:j.id})}});
+  if(o.tpl==='none'){st.sub='main';render()}else{st.sub='main';render();docEditor(null,{tpl:o.tpl,job:j.id})}});
  $('#m .mc').classList.add('wide');$('#m form').id='qf'}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),today=()=>ymd(new Date());
 const addrs=c=>c.addresses||(c.address?[{l:'',a:c.address}]:[]);
@@ -253,21 +276,24 @@ const del1=(s,id)=>{const o=D[s].find(x=>x.id===id);return trash({vehicles:'Vehi
 async function docImg(d){const W=1000,c=document.createElement('canvas'),x=c.getContext('2d'),I=docInfo(d).map(([k,v])=>k+': '+v);x.font='26px sans-serif';const L=[];
  for(const para of d.text.split('\n')){let l='';for(const w of para.split(' ')){const t=l?l+' '+w:w;if(x.measureText(t).width>W-100&&l){L.push(l);l=w}else l=t}L.push(l)}
  const sig=new Image();sig.src=d.signature;await sig.decode();const idi=d.idImg?new Image():null;if(idi){idi.src=d.idImg;await idi.decode()}const sh=140,sw=Math.min(500,sig.width*sh/sig.height),y0=Math.max(165+I.length*32+50,idi?170+250*idi.height/idi.width:0);
- c.width=W;c.height=y0+L.length*38+sh+130;x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#0f172a';
+ const PH=await Promise.all((d.photos||[]).map(async src=>{const im=new Image();im.src=src;await im.decode();return im})),big=d.photoSize!=='S',pw=big?900:440,hh=im=>Math.min(big?800:400,pw*im.height/im.width),rows=[];for(let k=0;k<PH.length;k+=big?1:2)rows.push(PH.slice(k,k+(big?1:2)));const phH=rows.reduce((a,r)=>a+Math.max(...r.map(hh))+14,0)+(rows.length?60:0);
+ c.width=W;c.height=y0+L.length*38+sh+130+phH;x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#0f172a';
  x.font='bold 34px sans-serif';x.fillText(S.appName,50,70);x.font='bold 28px sans-serif';x.fillText(d.title,50,120);x.textAlign='right';x.font='bold 26px sans-serif';x.fillText(nzd(jobDate(d)||d.signedAt),W-50,70);x.textAlign='left';
  x.font='23px sans-serif';I.forEach((l,i)=>x.fillText(l,50,165+i*32));if(idi)x.drawImage(idi,W-300,140,250,250*idi.height/idi.width);else if(d.idOk){x.strokeStyle='#16a34a';x.lineWidth=4;x.strokeRect(W-300,140,250,70);x.fillStyle='#16a34a';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('✓ ID verified',W-175,186);x.textAlign='left';x.fillStyle='#0f172a'}
  x.font='26px sans-serif';L.forEach((l,i)=>x.fillText(l,50,y0+i*38));const y=y0+L.length*38+20;x.drawImage(sig,50,y,sw,sh);
- x.fillRect(50,y+sh+4,sw,2);x.font='22px sans-serif';x.fillText((d.signer||'')+' — '+fmt(d.signedAt),50,y+sh+40);return new Promise(r=>c.toBlob(r,'image/png'))}
+ x.fillRect(50,y+sh+4,sw,2);x.font='22px sans-serif';x.fillText((d.signer||'')+' — '+fmt(d.signedAt),50,y+sh+40);
+ if(rows.length){let py=y+sh+90;x.font='bold 24px sans-serif';x.fillText('Photos',50,py);py+=16;rows.forEach(r=>{r.forEach((im,j)=>{const h=hh(im);x.drawImage(im,50+j*(pw+20),py,h*im.width/im.height,h)});py+=Math.max(...r.map(hh))+14})}
+ return new Promise(r=>c.toBlob(r,'image/png'))}
 
 function clientForm(c){const n=!c;c=c||{};
  modal(n?'New client':'Edit client',fld('Full name *','name',c.name,'text','required')+fld('Phone *','phone',c.phone,'tel','required')+'<div id="dupc"></div>'+fld('Email','email',c.email,'email')+addrRows(c)+`<label>Notes</label><textarea name="notes" rows="3">${esc(c.notes)}</textarea>`,
- async f=>{const o=await save('clients',{...c,...cf(f)});if(n){st.cid=o.id;st.sub='info'}A.close();render()})}
+ async f=>{const o=await save('clients',{...c,...cf(f)});if(n){st.cid=o.id;st.sub='main'}A.close();render()})}
 const rowH=(k='',v='')=>`<div class="frow"><input name="k" placeholder="Field" value="${esc(k)}"><input name="v" placeholder="Value" value="${esc(v)}"><button type="button" class="btn o s" data-a="rmRow">✕</button></div>`;
 function vehForm(v){const n=!v;v=v||{clientId:st.cid,fields:DEF.map(k=>({k,v:''}))};
  modal(n?'New vehicle':'Edit vehicle',`<div id="rows" style="margin-top:10px">${v.fields.map(x=>rowH(x.k,x.v)).join('')}</div><button type="button" class="btn o s" data-a="addRow">+ Add field</button><div id="dupr"></div>`,
  async f=>{const ks=f.getAll('k'),vs=f.getAll('v');await save('vehicles',{...v,fields:ks.map((k,i)=>({k:k.trim(),v:vs[i]})).filter(x=>x.k)});A.close();render()},
  n?'':`<button type="button" class="btn d s" data-a="delVeh" data-i="${v.id}">Delete</button>`)}
-function jobForm(j){const n=!j;j=j||{clientId:st.cid,date:today(),status:'Pending'};const vs=D.vehicles.filter(v=>v.clientId===j.clientId);
+function jobForm(j,pre){const n=!j;j=j||{clientId:st.cid,date:today(),status:'Pending',address:(addrs(cur()||{})[0]||{}).a||'',...(pre||{})};const vs=D.vehicles.filter(v=>v.clientId===j.clientId);
  modal(n?'New job':'Edit job',(n?'':jobSum(j))+fld('Job *','title',j.title,'text','required')+fld('Date','date',j.date,'date')+`<label>Status</label><select name="status">${STAT.map(s=>`<option ${s===j.status?'selected':''}>${s}</option>`).join('')}</select><label>Vehicle</label><select name="vehicleId"><option value="">—</option>${vs.map(v=>`<option value="${v.id}" ${v.id===j.vehicleId?'selected':''}>${esc(vtxt(v))}</option>`).join('')}</select>`+jobAddr(j)+fld('Invoice #','invoice',j.invoice)+fld('Amount (NZD)','amount',j.amount,'number','step="0.01"')+`<label>Notes</label><textarea name="notes" rows="3">${esc(j.notes)}</textarea>`,
  async f=>{const o=Object.fromEntries(f);o.amount=o.amount===''?'':+o.amount;await save('jobs',{...j,...o});A.close();render()},
  n?'':`<button type="button" class="btn o s" data-a="copyJob" data-i="${j.id}">Copy details</button> <button type="button" class="btn d s" data-a="delJob" data-i="${j.id}">Delete</button>`)}
@@ -282,15 +308,15 @@ function lookForm(){modal('Appearance',fld('Company / app name','appName',S.appN
 function fill(t,c,j,vv){const v=vv||D.vehicles.find(x=>x.id===(j&&j.vehicleId))||D.vehicles.find(x=>x.clientId===c.id);
  const m={...Object.fromEntries((v?v.fields:[]).map(f=>[f.k.toLowerCase().replace(/\W/g,''),f.v])),invoice:j&&j.invoice,name:c.name,phone:c.phone,email:c.email,address:(j&&j.address)||c.address,date:new Date().toLocaleDateString('en-NZ'),rego:v?fv(v,'Rego'):'',vehicle:v?([fv(v,'Make'),fv(v,'Model')].filter(Boolean).join(' ')||''):'',job:j?j.title:''};
  return t.replace(/\{\{(\w+)\}\}/g,(x,k)=>m[k]||'__________')}
-let HAND=false;
+let HAND=false,PSEL=new Set();
 function docEditor(d,o={}){const c=cur();HAND=false;ED=d=d||{clientId:c.id,title:'',text:'',status:'draft'};if(o.job)d.jobId=o.job;
- const js=D.jobs.filter(j=>j.clientId===c.id),vs=D.vehicles.filter(v=>v.clientId===c.id),pre=o.tpl||(!d.id&&!d.text&&S.lastTpl)||'',j0=js.find(j=>j.id===d.jobId),v0=d.vehicleId||(j0&&j0.vehicleId)||(vs.length===1?vs[0].id:'');let FILLED='';
+ const js=D.jobs.filter(j=>j.clientId===c.id),vs=D.vehicles.filter(v=>v.clientId===c.id),pre=o.tpl||(!d.id&&!d.text&&S.lastTpl)||'',j0=js.find(j=>j.id===d.jobId),v0=d.vehicleId||(j0&&j0.vehicleId)||(vs.length===1?vs[0].id:'');let FILLED='',LASTN='';PSEL=new Set(d.photoIds||[]);
  $('#m').innerHTML=`<div class="ov"><div class="mc wide" id="ed"><h3 class="tech">${d.id?'Edit draft':'New document'}</h3><h3 class="cl">Please read and sign</h3>
 <div class="tech"><label>Choose a text</label><select id="tpl"><option value="">— Blank / my own —</option>${D.templates.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
 <div class="g2"><div><label>Job this document is for</label><select id="dj"><option value="">—</option>${js.map(j=>`<option value="${j.id}" ${j.id===d.jobId?'selected':''}>${esc(j.title)} (${esc(j.date||'')})</option>`).join('')}</select></div>
 <div><label>Vehicle</label><select id="dv"><option value="">—</option>${vs.map(v=>`<option value="${v.id}" ${v.id===v0?'selected':''}>${esc(vtxt(v))}</option>`).join('')}</select></div></div>
 <label>Title</label><input id="dtt" value="${esc(d.title)}">${idFile(c)||c.idVerified?`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="dwid" style="width:auto" ${d.withId===false?'':'checked'}> ${idFile(c)?'Include photo ID on the printed document':'Show “ID verified” on the printed document'}</label>`:''}</div>
-<div class="card" style="margin:12px 0 0"><small>This document refers to</small><div id="dinfo"></div></div>
+<div class="tech" id="dph"></div><div class="card" style="margin:12px 0 0"><small>This document refers to</small><div id="dinfo"></div></div>
 <label class="tech">Document text — edit or paste anything</label><textarea id="dx" rows="9" style="margin-top:10px">${esc(d.text)}</textarea>
 <label>Client signature</label><input id="sn" placeholder="Printed name" value="${esc(d.signer||c.name)}" style="margin-bottom:8px">
 <div class="row tech" style="margin:6px 0"><button type="button" class="btn o s" data-a="undoSig">↶ Undo stroke</button><span class="sp"></span><small>Pen:</small>${[['Thin',1.8],['Medium',2.8],['Bold',4.2]].map(([l,w])=>`<button type="button" class="btn o s ${(S.penW||2.8)===w?'on':''}" data-a="pen" data-i="${w}">${l}</button>`).join('')}</div>
@@ -299,11 +325,14 @@ function docEditor(d,o={}){const c=cur();HAND=false;ED=d=d||{clientId:c.id,title
 <div class="row cl"><button class="btn o big" data-a="clearSig">Clear</button><span class="sp"></span><button class="btn big" data-a="sign">✔ I agree — sign</button></div>
 <p class="cl mu" style="text-align:center;margin-top:10px"><a href="#" data-a="unhand">Technician: back</a></p></div></div>`;
  initSig();
- const upd=()=>{const h=infoHtml(buildInfo(c.id,$('#dj').value,$('#dv').value)),f=idFile(c),on=$('#dwid')&&$('#dwid').checked,side=on?(f?`<img data-f="${f.id}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)">`:(c.idVerified?OKB:'')):'';$('#dinfo').innerHTML=side?`<div style="display:flex;gap:14px;flex-wrap:wrap">${side}<div style="flex:1;min-width:220px">${h}</div></div>`:h;hydrate()},cj=()=>D.jobs.find(j=>j.id===$('#dj').value),cv=()=>D.vehicles.find(v=>v.id===$('#dv').value);
+ const upd=()=>{const h=infoHtml(buildInfo(c.id,$('#dj').value,$('#dv').value)),f=idFile(c),on=$('#dwid')&&$('#dwid').checked,side=on?(f?`<img data-f="${f.id}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)">`:(c.idVerified?OKB:'')):'',ids=[...PSEL].filter(id=>D.files.some(x=>x.id===id));
+  $('#dinfo').innerHTML=(side?`<div style="display:flex;gap:14px;flex-wrap:wrap">${side}<div style="flex:1;min-width:220px">${h}</div></div>`:h)+(ids.length?`<div class="photos" style="grid-template-columns:repeat(auto-fill,minmax(70px,1fr));margin-top:10px">${ids.map(id=>`<img data-f="${id}" style="height:60px">`).join('')}</div>`:'');hydrate()},
+ phr=()=>{const j=$('#dj').value,v=$('#dv').value,ps0=$('#dps')?$('#dps').value:(ED.photoSize||'L'),l=D.files.filter(f=>f.clientId===c.id&&f.kind!=='id'&&((j&&f.jobId===j)||(v&&f.vehicleId===v&&!f.jobId)||PSEL.has(f.id)));
+  $('#dph').innerHTML=l.length?`<label>Photos on the printed document <small>— tick the ones to include</small></label><div class="photos" style="grid-template-columns:repeat(auto-fill,minmax(84px,1fr))">${l.map(p=>`<div style="position:relative"><img data-f="${p.id}" style="height:76px"><input type="checkbox" class="pkc" value="${p.id}" ${PSEL.has(p.id)?'checked':''} style="position:absolute;top:6px;left:6px;width:24px;height:24px"></div>`).join('')}</div><div class="row" style="margin:8px 0"><small>Size on paper:</small><select id="dps" style="width:auto"><option value="L">Large — one per row</option><option value="S">Smaller — two per row</option></select></div>`:'';if($('#dps'))$('#dps').value=ps0;hydrate()},cj=()=>D.jobs.find(j=>j.id===$('#dj').value),cv=()=>D.vehicles.find(v=>v.id===$('#dv').value);
  const refill=()=>{const t=D.templates.find(x=>x.id===$('#tpl').value);if(t&&($('#dx').value===FILLED||!$('#dx').value.trim()))FILLED=$('#dx').value=fill(t.body,c,cj(),cv());upd()};
- $('#tpl').onchange=e=>{const t=D.templates.find(x=>x.id===e.target.value);if(!t)return;FILLED=$('#dx').value=fill(t.body,c,cj(),cv());if(!$('#dtt').value)$('#dtt').value=t.name;upd()};
- $('#dj').onchange=()=>{const j=cj();if(j&&j.vehicleId)$('#dv').value=j.vehicleId;refill()};$('#dv').onchange=refill;
- $('#dwid')&&($('#dwid').onchange=upd);upd();if(pre){$('#tpl').value=pre;$('#tpl').onchange({target:$('#tpl')})}}
+ $('#tpl').onchange=e=>{const t=D.templates.find(x=>x.id===e.target.value);if(!t)return;FILLED=$('#dx').value=fill(t.body,c,cj(),cv());const ct=$('#dtt').value;if(!ct||ct===LASTN)$('#dtt').value=t.name;LASTN=t.name;upd()};
+ $('#dj').onchange=()=>{const j=cj();if(j&&j.vehicleId)$('#dv').value=j.vehicleId;refill();phr()};$('#dv').onchange=()=>{refill();phr()};$('#dph').onchange=e=>{const x=e.target;if(x.classList.contains('pkc')){x.checked?PSEL.add(x.value):PSEL.delete(x.value);upd()}};
+ $('#dwid')&&($('#dwid').onchange=upd);phr();upd();if(pre){$('#tpl').value=pre;$('#tpl').onchange({target:$('#tpl')})}}
 function initSig(){const cv=$('#sig'),c2=$('#sig2'),r=devicePixelRatio||1;cv.width=c2.width=cv.clientWidth*r;cv.height=c2.height=cv.clientHeight*r;
  const x=cv.getContext('2d'),y=c2.getContext('2d');for(const k of[x,y]){k.scale(r,r);k.lineCap=k.lineJoin='round';k.strokeStyle=k.fillStyle='#0f172a'}
  sg={cv,x,y,drawn:false,id:null,strokes:[],cur:null,l:null,m:null,raw:null,pw:0,w:S.penW||2.8};
@@ -325,15 +354,15 @@ function initSig(){const cv=$('#sig'),c2=$('#sig2'),r=devicePixelRatio||1;cv.wid
  cv.addEventListener('onpointerrawupdate'in window?'pointerrawupdate':'pointermove',mv);
  cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==sg.id)return;y.clearRect(0,0,9999,9999);seg(sg.l,sg.m,sg.raw,sg.pw);sg.cur.segs.push([sg.l,sg.m,sg.raw,sg.pw]);sg.strokes.push(sg.cur);sg.cur=null;sg.id=null;sg.drawn=sg.strokes.some(s=>s.len>12)}}
 async function saveDoc(signed){const text=$('#dx').value.trim();if(!text){toast('Choose a text from the list first (or type one), then sign');const t=$('#tpl');t.scrollIntoView({block:'center'});t.focus();return}if(signed&&!sg.drawn)return toast('The client needs to sign first');
- const idf=idFile(cur()),wid=!!($('#dwid')&&$('#dwid').checked);const o={...ED,jobId:$('#dj').value,vehicleId:$('#dv').value,jobDate:((D.jobs.find(x=>x.id===$('#dj').value)||{}).date)||'',withId:wid,idImg:wid&&idf?await b64(idf.blob):'',idOk:wid&&!idf&&!!cur().idVerified,info:buildInfo(ED.clientId,$('#dj').value,$('#dv').value),title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
+ const pids=[...PSEL].filter(id=>D.files.some(x=>x.id===id)),pimgs=[];for(const id of pids)pimgs.push(await b64(D.files.find(x=>x.id===id).blob));const idf=idFile(cur()),wid=!!($('#dwid')&&$('#dwid').checked);const o={...ED,jobId:$('#dj').value,vehicleId:$('#dv').value,jobDate:((D.jobs.find(x=>x.id===$('#dj').value)||{}).date)||'',withId:wid,idImg:wid&&idf?await b64(idf.blob):'',idOk:wid&&!idf&&!!cur().idVerified,photoIds:pids,photos:pimgs,photoSize:($('#dps')||{}).value||'L',info:buildInfo(ED.clientId,$('#dj').value,$('#dv').value),title:$('#dtt').value.trim()||'Document',text,signer:$('#sn').value,status:signed?'signed':'draft'};
  if(signed){o.signature=sg.cv.toDataURL('image/png');o.signedAt=new Date().toISOString()}
  await save('docs',o);if($('#tpl').value){S.lastTpl=$('#tpl').value;saveS()}const h=HAND;HAND=false;A.close();render();
  if(signed&&h)$('#m').innerHTML=`<div class="ov" style="align-items:center"><div class="mc" style="text-align:center"><h2>Thank you ✔</h2><p style="margin:12px 0">Your signature has been saved. Please hand the tablet back.</p><button class="btn big" data-a="close">Back to technician</button></div></div>`;else toast(signed?'Signed and saved':'Draft saved')}
-function docView(d){$('#m').innerHTML=`<div class="ov"><div class="mc wide"><h3>${esc(d.title)} ${chip('signed')}</h3><small>${jobDate(d)?'Job date '+esc(nzd(jobDate(d)))+' · ':''}Signed ${fmt(d.signedAt)} by ${esc(d.signer)}</small><div class="card" style="margin:10px 0;display:flex;gap:14px;flex-wrap:wrap">${d.idImg?`<img src="${d.idImg}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)">`:(d.idOk?OKB:'')}<div style="flex:1;min-width:220px">${infoHtml(docInfo(d))}</div></div><div class="doc">${esc(d.text)}</div><img class="sigimg" src="${d.signature}"><div class="row"><button class="btn d s" data-a="delDoc" data-i="${d.id}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button><button class="btn o" data-a="share" data-i="${d.id}">Share</button><button class="btn" data-a="print" data-i="${d.id}">Print / Save PDF</button></div></div></div>`}
+function docView(d){$('#m').innerHTML=`<div class="ov"><div class="mc wide"><h3>${esc(d.title)} ${chip('signed')}</h3><small>${jobDate(d)?'Job date '+esc(nzd(jobDate(d)))+' · ':''}Signed ${fmt(d.signedAt)} by ${esc(d.signer)}</small><div class="card" style="margin:10px 0;display:flex;gap:14px;flex-wrap:wrap">${d.idImg?`<img src="${d.idImg}" style="width:150px;height:fit-content;border-radius:6px;border:1px solid var(--b)">`:(d.idOk?OKB:'')}<div style="flex:1;min-width:220px">${infoHtml(docInfo(d))}</div></div><div class="doc">${esc(d.text)}</div><img class="sigimg" src="${d.signature}">${(d.photos||[]).length?`<h4>Photos <small>— tap to enlarge</small></h4><div class="photos" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${d.photos.map(src=>`<img src="${src}" data-a="zoomImg" style="height:130px">`).join('')}</div>`:''}<div class="row"><button class="btn d s" data-a="delDoc" data-i="${d.id}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button><button class="btn o" data-a="share" data-i="${d.id}">Share</button><button class="btn" data-a="print" data-i="${d.id}">Print / Save PDF</button></div></div></div>`}
 
 /* ---------- backup, import, folder ---------- */
 function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
-async function exportAll(){const fl=await Promise.all(D.files.map(async f=>({id:f.id,clientId:f.clientId,type:f.type,name:f.name,kind:f.kind,updated:f.updated,data:await b64(f.blob)})));
+async function exportAll(){const fl=await Promise.all(D.files.map(async f=>({id:f.id,clientId:f.clientId,type:f.type,name:f.name,kind:f.kind,jobId:f.jobId,vehicleId:f.vehicleId,updated:f.updated,data:await b64(f.blob)})));
  const {files,trash:_t,...rest}=D;dl(`eurokey_backup_${today()}.json`,new Blob([JSON.stringify({app:'eurokey',v:2,date:new Date().toISOString(),...rest,settings:S,files:fl})],{type:'application/json'}));
  S.lastBackup=Date.now();await saveS();render()}
 async function legacy(arr){for(const c of arr){const cid='L'+c.id;await save('clients',{id:cid,name:c.name,phone:c.phone||'',email:c.email||'',address:'',notes:c.notes||''});
@@ -347,7 +376,7 @@ async function importFile(file){if(!file)return;let j;try{j=JSON.parse(await fil
  if(!await sure('Import this backup? Existing records are kept; matching ones are updated.'))return;
  try{if(j.app!=='eurokey'){await legacy(j.clients)}else{
   for(const s of ['clients','vehicles','jobs','docs','templates'])for(const o of j[s]||[]){const e=await get(s,o.id);if(!e||(o.updated||0)>=(e.updated||0))await tx(s,'readwrite',x=>x.put(o))}
-  for(const f of j.files||[]){if(!await get('files',f.id)){const blob=await(await fetch(f.data)).blob();await tx('files','readwrite',x=>x.put({id:f.id,clientId:f.clientId,type:f.type,name:f.name,kind:f.kind,updated:f.updated,blob}))}}}
+  for(const f of j.files||[]){if(!await get('files',f.id)){const blob=await(await fetch(f.data)).blob();await tx('files','readwrite',x=>x.put({id:f.id,clientId:f.clientId,type:f.type,name:f.name,kind:f.kind,jobId:f.jobId,vehicleId:f.vehicleId,updated:f.updated,blob}))}}}
   for(const s of Object.keys(D))await refresh(s);toast('Backup imported');render()}catch(e){console.error(e);toast('Import failed: '+e.message)}}
 async function syncFolder(auto){const m=await get('meta','folder');if(!m)return;const h=m.h;
  try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'){if(auto)return;p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')return}
@@ -359,7 +388,7 @@ async function syncFolder(auto){const m=await get('meta','folder');if(!m)return;
 
 /* ---------- actions ---------- */
 const A={
- tab(i){st.tab=i;st.cid=null;render()},back(){st.cid=null;render()},open(i){st.cid=i;st.sub='info';render()},sub(i){st.sub=i;render()},jf(i){st.jf=i;render()},
+ tab(i){st.tab=i;st.cid=null;render()},back(){st.cid=null;render()},open(i){st.cid=i;st.sub='main';render()},sub(i){st.sub=i;render()},jf(i){st.jf=i;render()},
  close(){if(STREAM){STREAM.getTracks().forEach(t=>t.stop());STREAM=null}$('#m').innerHTML=''},rmRow(i,a){a.parentElement.remove()},addRow(){$('#rows').insertAdjacentHTML('beforeend',rowH())},
  newClient(){clientForm();$('#m form').id='cf'},editClient(){clientForm(cur())},
  async delClient(){const c=cur();if(!await sure(`Delete ${c.name} and all their vehicles, jobs, documents and photos? You can restore them from the Trash for 30 days.`))return;
@@ -375,12 +404,16 @@ const A={
  clearSig(){sg.strokes=[];sg.redraw()},undoSig(){sg.strokes.pop();sg.redraw()},pen(i){sg.w=+i;S.penW=+i;saveS();document.querySelectorAll('[data-a=pen]').forEach(b=>b.classList.toggle('on',+b.dataset.i===sg.w))},draft(){saveDoc(false)},sign(){saveDoc(true)},
  async delDoc(i){if(!await sure('Delete this signed document? You can restore it from the Trash for 30 days.'))return;await del1('docs',i);A.close();render()},
  print(i){const d=D.docs.find(x=>x.id===i),c=D.clients.find(x=>x.id===d.clientId)||{};
-  const html=`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:20px auto;padding:0 16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px"><div><h2>${esc(S.appName)}</h2><h3 style="margin-top:8px">${esc(d.title)}</h3></div><div style="text-align:right;white-space:nowrap"><small style="color:#555">Job date</small><br><b>${esc(nzd(jobDate(d)||d.signedAt))}</b></div></div><div style="display:flex;gap:20px;align-items:flex-start;margin:10px 0"><table style="border-collapse:collapse">${docInfo(d).map(([k,v])=>`<tr><td style="padding:2px 16px 2px 0;color:#555">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>${d.idImg?`<img src="${d.idImg}" style="width:210px;border:1px solid #999;border-radius:6px">`:(d.idOk?OKB:'')}</div><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>`;
+  const html=`<title>${esc(d.title)}</title><body style="font:15px system-ui;max-width:720px;margin:20px auto;padding:0 16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px"><div><h2>${esc(S.appName)}</h2><h3 style="margin-top:8px">${esc(d.title)}</h3></div><div style="text-align:right;white-space:nowrap"><small style="color:#555">Job date</small><br><b>${esc(nzd(jobDate(d)||d.signedAt))}</b></div></div><div style="display:flex;gap:20px;align-items:flex-start;margin:10px 0"><table style="border-collapse:collapse">${docInfo(d).map(([k,v])=>`<tr><td style="padding:2px 16px 2px 0;color:#555">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>${d.idImg?`<img src="${d.idImg}" style="width:210px;border:1px solid #999;border-radius:6px">`:(d.idOk?OKB:'')}</div><div style="white-space:pre-wrap;line-height:1.55;margin-top:14px">${esc(d.text)}</div><p style="margin-top:34px"><img src="${d.signature}" style="max-height:90px;border-bottom:1px solid #000"><br>${esc(d.signer)} — ${fmt(d.signedAt)}</p>${(d.photos||[]).length?`<h4 style="margin-top:22px">Photos</h4><div style="display:flex;flex-wrap:wrap;gap:12px">${d.photos.map(src=>`<img src="${src}" style="${d.photoSize==='S'?'width:48.5%;max-height:340px':'width:100%;max-height:640px'};object-fit:contain;background:#f3f4f6;border:1px solid #999;border-radius:6px;break-inside:avoid;page-break-inside:avoid">`).join('')}</div>`:''}`;
   const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);
   f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Printing is not available here')}setTimeout(()=>f.remove(),60000)};f.srcdoc=html},
- photo(i){$('#m').innerHTML=`<div class="ov" style="align-items:center"><div class="mc wide"><img data-f="${i}" style="width:100%;border-radius:8px"><div class="row"><button class="btn d s" data-a="delPhoto" data-i="${i}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button></div></div></div>`;hydrate()},
+ photo(i){const f=D.files.find(x=>x.id===i),ok=f&&f.kind!=='id',js=ok?D.jobs.filter(j=>j.clientId===f.clientId):[],vs=ok?D.vehicles.filter(v=>v.clientId===f.clientId):[];
+  $('#m').innerHTML=`<div class="ov" style="align-items:center"><div class="mc wide"><img data-f="${i}" style="width:100%;border-radius:8px">${ok?`<div class="row"><small>Belongs to:</small><select id="mvj" style="flex:1;min-width:180px"><option value="">— nothing —</option><optgroup label="Job">${js.map(j=>`<option value="j:${j.id}" ${j.id===f.jobId?'selected':''}>${esc(j.title)} (${esc(nzd(j.date))})</option>`).join('')}</optgroup><optgroup label="Vehicle (general photo)">${vs.map(v=>`<option value="v:${v.id}" ${!f.jobId&&v.id===f.vehicleId?'selected':''}>${esc(vtxt(v))}</option>`).join('')}</optgroup></select><button class="btn s" data-a="mvPhoto" data-i="${i}">Move</button></div>`:''}<div class="row"><button class="btn d s" data-a="delPhoto" data-i="${i}">Delete</button><span class="sp"></span><button class="btn o" data-a="close">Close</button></div></div></div>`;hydrate()},
+ async mvPhoto(i){const f=D.files.find(x=>x.id===i),v=$('#mvj').value,o={...f,jobId:'',vehicleId:'',updated:Date.now()};if(v.startsWith('j:'))o.jobId=v.slice(2);if(v.startsWith('v:'))o.vehicleId=v.slice(2);
+  await tx('files','readwrite',x=>x.put(o));await refresh('files');dirty();A.close();render();toast('Photo moved')},
+ newJobFor(i){jobForm(null,{vehicleId:i})},newDocFor(i){const j=D.jobs.find(x=>x.id===i);st.cid=j.clientId;docEditor(null,{job:i})},
  async delPhoto(i){if(!await sure('Delete this photo?'))return;await del1('files',i);A.close();render()},
- export(){exportAll()},quick(){quickForm()},idPhoto(){idModal()},idClose(){IDBL=null;A.close()},
+ export(){exportAll()},quick(){quickForm()},zoomImg(i,a){$('#c').innerHTML=`<div class="ov" style="z-index:95;align-items:center" data-a="zc"><img src="${a.src}" style="max-width:100%;max-height:92vh;margin:auto;border-radius:8px;background:#fff"></div>`},zc(){$('#c').innerHTML=''},idPhoto(){idModal()},idClose(){IDBL=null;A.close()},
  idRetake(){IDBL=null;$('#idp').hidden=true;$('#idbox').hidden=false;$('#idb').textContent='📸 Capture';$('#idre').hidden=true},
  idRatio(i){IDR=+i;idLay()},
  idSnap(){const v=$('#idv');if(IDBL)return A.idSave();if(!v||!v.videoWidth||!IDF)return toast('Camera not ready');
@@ -388,7 +421,7 @@ const A={
   cv.toBlob(b=>{IDBL=b;const p=$('#idp');p.src=URL.createObjectURL(b);p.hidden=false;$('#idbox').hidden=true;$('#idb').textContent='✔ Save photo ID';$('#idre').hidden=false},'image/jpeg',.88)},
  async idSave(){const c=cur(),old=idFile(c);if(!IDBL)return;if(old)await del1('files',old.id);await tx('files','readwrite',x=>x.put({id:uid(),clientId:c.id,blob:IDBL,type:'image/jpeg',name:'photo-id',kind:'id',updated:Date.now()}));await refresh('files');dirty();IDBL=null;A.close();render();toast('Photo ID saved')},
  delId(){const f=idFile(cur());if(f)A.delPhoto(f.id)},per(i){st.per=i;st.off=0;render()},poff(i){st.off=(st.off||0)+(+i);render()},addAddr(){$('#arows').insertAdjacentHTML('beforeend',arowH())},
- goClient(i){A.close();st.tab='clients';st.cid=i;st.sub='info';render()},
+ goClient(i){A.close();st.tab='clients';st.cid=i;st.sub='main';render()},
  useC(i){const c=D.clients.find(x=>x.id===i),f=$('#qf').elements;f.name.value=c.name;f.phone.value=c.phone||'';f.email.value=c.email||'';f.address.value=(addrs(c)[0]||{}).a||'';$('#adl').innerHTML=addrs(c).map(x=>`<option value="${esc(x.a)}">${esc(x.l)}</option>`).join('');f.cid.value=c.id;$('#dupc').innerHTML='';
   $('#dupv').innerHTML=D.vehicles.filter(v=>v.clientId===i).map(v=>`<div class="alert">🚗 On file: ${esc(vtxt(v))}<button type="button" class="btn s" data-a="useV" data-i="${v.id}">Use this vehicle</button></div>`).join('')},
  useV(i){const v=D.vehicles.find(x=>x.id===i),f=$('#qf').elements;DEF.forEach((k,n)=>f['f'+n].value=fv(v,k));f.vid.value=v.id;if(!f.cid.value)A.useC(v.clientId);$('#dupv').innerHTML=''},
@@ -397,7 +430,7 @@ const A={
   A.copy(t)},theme(i){S.theme=i;saveS();THEME();render()},copy(i){const ok=()=>toast(i.length>30||i.includes('\n')?'Copied':'Copied: '+i),fb=()=>{const t=document.createElement('textarea');t.value=i;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy')?ok():toast('Could not copy')}catch(e){toast('Could not copy')}t.remove()};navigator.clipboard?navigator.clipboard.writeText(i).then(ok,fb):fb()},
  copyClient(){const c=cur();A.copy(['Name: '+c.name,'Phone: '+(c.phone||''),'Email: '+(c.email||''),...addrs(c).map(x=>'Address'+(x.l?' ('+x.l+')':'')+': '+x.a)].join('\n'))},
  async paid(i){const j=D.jobs.find(x=>x.id===i);await save('jobs',{...j,status:'Paid'});render()},
- gotoDoc(i){const d=D.docs.find(x=>x.id===i);st.tab='clients';st.cid=d.clientId;st.sub='docs';render();docEditor(d)},
+ gotoDoc(i){const d=D.docs.find(x=>x.id===i);st.tab='clients';st.cid=d.clientId;st.sub='main';render();docEditor(d)},
  async restore(i){const t=D.trash.find(x=>x.id===i);for(const s in t.map)for(const o of t.map[s])await tx(s,'readwrite',x=>x.put(o));await tx('trash','readwrite',x=>x.delete(i));for(const s of Object.keys(D))await refresh(s);render();toast('Restored')},
  handover(){if(!$('#dx').value.trim())return toast('Choose a text first');HAND=true;$('#ed').classList.add('hand');$('#dx').readOnly=true;A.clearSig();scrollTo(0,0)},
  unhand(){HAND=false;$('#ed').classList.remove('hand');$('#dx').readOnly=false},
@@ -416,9 +449,10 @@ document.addEventListener('change',async e=>{const t=e.target,k=t.dataset.ch;if(
  if(k==='import'){await importFile(t.files[0]);t.value=''}
  if(k==='idver'){const c=cur();await save('clients',{...c,idVerified:t.checked,idVerifiedOn:t.checked?today():''});render()}
  if(k==='idfile'&&t.files[0]){IDBL=await shrink(t.files[0]);await A.idSave();t.value=''}
- if(k==='photo'){for(const f of t.files){try{const blob=await shrink(f);await tx('files','readwrite',x=>x.put({id:uid(),clientId:st.cid,blob,type:'image/jpeg',name:f.name,updated:Date.now()}))}catch(err){toast('Could not save photo')}}dirty();await refresh('files');t.value='';render()}});
+ if(k==='photo'){for(const f of t.files){try{const blob=await shrink(f);await tx('files','readwrite',x=>x.put({id:uid(),clientId:st.cid,jobId:t.dataset.job||'',vehicleId:t.dataset.veh||'',blob,type:'image/jpeg',name:f.name,updated:Date.now()}))}catch(err){toast('Could not save photo')}}dirty();await refresh('files');const okk=t.dataset.job||t.dataset.veh;if(okk)st.op[okk]=true;t.value='';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sig'))A.close()});
 
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.op)st.op[d.dataset.op]=d.open},true);
 /* ---------- start ---------- */
 (async()=>{
  await openDB();for(const s of Object.keys(D))await refresh(s);
