@@ -14,18 +14,14 @@
 a{color:var(--lk)}
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{background:var(--bg);color:var(--t);min-height:100vh}
-nav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:flex;background:var(--p);padding-bottom:env(safe-area-inset-bottom)}
-nav .brand{display:none}
-nav button{flex:1;background:none;border:0;color:#94a3b8;padding:10px 4px;font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
-nav button b{font-size:1.3rem;font-weight:400}
-nav button.on{color:#fff;box-shadow:inset 0 3px var(--a)}
-main{padding:16px 14px 100px;max-width:960px;margin:0 auto}
-@media(min-width:800px){nav{top:0;bottom:auto;right:auto;width:210px;flex-direction:column;padding:16px 0}
-nav .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;padding:4px 16px 18px}
-nav .brand img{width:36px;height:36px;border-radius:8px;object-fit:cover}
-nav button{flex:none;flex-direction:row;gap:12px;padding:14px 18px;font-size:1rem;text-align:left}
-nav button.on{box-shadow:inset 4px 0 var(--a);background:#1e293b}
-main{margin-left:210px;max-width:none;padding:24px 28px 40px}}
+nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;background:var(--p);padding:8px 14px;padding-top:calc(8px + env(safe-area-inset-top,0px));overflow-x:auto}
+nav .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;margin-right:auto;white-space:nowrap}
+nav .brand img{width:34px;height:34px;border-radius:8px;object-fit:cover}
+nav button{flex:none;background:none;border:0;color:#94a3b8;padding:8px 14px;border-radius:8px;font-size:.95rem;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+nav button b{font-size:1.15rem;font-weight:400}
+nav button.on{color:#fff;background:#1e293b;box-shadow:inset 0 -3px var(--a)}
+main{padding:16px 16px 40px;max-width:1100px;margin:0 auto}
+@media(max-width:560px){nav .brand span{display:none}nav button{padding:8px 10px;font-size:.85rem}}
 h2{font-size:1.3rem}h3{margin-bottom:10px}h4{margin:14px 0 6px}small,.mu{color:var(--m);font-size:.85rem}
 .btn{background:var(--a);color:#fff;border:0;padding:12px 18px;min-height:44px;border-radius:8px;font-weight:600;cursor:pointer;font-size:1rem}
 .btn.o{background:var(--card);color:var(--t);border:1px solid var(--b)}.btn.d{background:var(--d)}.btn.s{padding:6px 10px;font-size:.85rem;min-height:38px}.btn.big{font-size:1.1rem;padding:16px 24px}
@@ -49,7 +45,7 @@ canvas{width:100%;height:min(300px,46vh);user-select:none;-webkit-user-select:no
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.photos img{width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--b)}
 .alert{background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:.9rem;display:flex;gap:10px;align-items:center;justify-content:space-between}
 #ban{position:fixed;top:0;left:0;right:0;z-index:99;background:var(--ok);color:#fff;text-align:center;padding:12px;font-weight:600;cursor:pointer}
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;z-index:99;font-size:.9rem}
+#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;z-index:99;font-size:.9rem}
 [hidden]{display:none!important}
 #sig{background:linear-gradient(#94a3b8,#94a3b8) no-repeat 5% 78%/90% 1px,#fff}.btn.o.on{border-color:var(--a);color:var(--a)}.ov{overscroll-behavior:contain}
 .cl{display:none}.hand .cl{display:block}.hand .tech{display:none!important}.hand #dx{background:var(--soft);min-height:220px}
@@ -133,13 +129,14 @@ function clientsView(){return `<div class="bar"><h2>Clients</h2><span class="sp"
 function clientList(q){q=q.toLowerCase();
  const r=D.clients.filter(c=>[c.name,c.phone,c.email,...D.vehicles.filter(v=>v.clientId===c.id).flatMap(v=>v.fields.map(f=>f.v))].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
  if(!r.length)return `<div class="card mu">${D.clients.length?'No clients match your search.':'No clients yet. Tap “+ New client” to add your first one.'}</div>`;
- return r.map(c=>{const open=D.jobs.filter(j=>j.clientId===c.id&&(j.status==='Pending'||j.status==='In progress')).length;
-  return `<div class="item" data-a="open" data-i="${c.id}"><div><strong>${esc(c.name)}</strong>${D.vehicles.filter(v=>v.clientId===c.id).map(v=>`<span class="tag">${esc(vtxt(v))}</span>`).join('')}<br><small>${esc(c.phone)}</small></div>${open?chip(open+' open'):''}</div>`}).join('')}
+ return r.map(c=>{const last=D.jobs.filter(j=>j.clientId===c.id).map(j=>j.date||'').sort().pop();
+  return `<div class="item" data-a="open" data-i="${c.id}"><div><strong>${esc(c.name)}</strong>${D.vehicles.filter(v=>v.clientId===c.id).map(v=>`<span class="tag">${esc(vtxt(v))}</span>`).join('')}<br><small>${esc(c.phone)}</small></div>${last?`<small>Last job ${esc(nzd(last))}</small>`:''}</div>`}).join('')}
 
-function jobsView(){const f=st.jf,js=D.jobs.filter(j=>f==='All'||(f==='Unpaid'?(!isPaid(j)&&+j.amount>0):f==='Paid'?isPaid(j):j.status===f)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
- return `<div class="bar"><h2>Jobs</h2></div><div class="tabs">${['All',...STAT,'Unpaid','Paid'].map(s=>`<button class="${f===s?'on':''}" data-a="jf" data-i="${s}">${s}</button>`).join('')}</div>`+
- (js.length?js.map(j=>{const c=D.clients.find(x=>x.id===j.clientId)||{name:'?'};return `<div class="item" data-a="editJob" data-i="${j.id}"><div><strong>${esc(j.title)}</strong><br><small>${esc(c.name)} · ${esc(j.date||'')}</small></div><div style="text-align:right">${chip(j.status)}${payChip(j)}${j.amount!==''&&j.amount!=null?`<br><small>${money(j.amount)}</small>`:''}</div></div>`}).join(''):'<div class="card mu">No jobs here. Open a client and tap “+ New job”.</div>')}
-
+function jobsMatch(j,q){const c=D.clients.find(x=>x.id===j.clientId)||{},v=D.vehicles.find(x=>x.id===j.vehicleId),h=[j.title,c.name,c.phone,j.address,j.notes,j.invoice,j.date,nzd(j.date),v?vtxt(v):''].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).filter(Boolean).every(t=>h.includes(t))}
+function jobList(){const q=st.jq||'',a=st.jfrom||'',b=st.jto||'',js=D.jobs.filter(j=>(!a||(j.date||'')>=a)&&(!b||(j.date||'')<=b)&&jobsMatch(j,q)).sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.updated||0)-(x.updated||0)),tot=js.reduce((t,j)=>t+(+j.amount||0),0);
+ return `<p class="mu" style="margin:8px 0">${js.length} job${js.length===1?'':'s'} · Total ${money(tot)}</p>`+(js.length?js.map(j=>{const c=D.clients.find(x=>x.id===j.clientId)||{name:'?'},v=D.vehicles.find(x=>x.id===j.vehicleId);return `<div class="item" data-a="editJob" data-i="${j.id}"><div><strong>${esc(j.title)}</strong><span class="tag">${esc(nzd(j.date))}</span>${v?`<span class="tag">${esc(vtxt(v))}</span>`:''}<br><small>${esc(c.name)}${j.address?' · '+esc(j.address):''}</small></div><div style="text-align:right">${j.amount!==''&&j.amount!=null?`<strong>${money(j.amount)}</strong>`:''}</div></div>`}).join(''):'<div class="card mu">No jobs match. Change the search or the dates.</div>')}
+function jobsView(){return `<div class="bar"><h2>Jobs</h2></div><input id="jq" placeholder="Search job, client, rego or a date (23/12/2026, 12/2026, 2026-12)…" value="${esc(st.jq||'')}">
+<div class="row" style="margin:10px 0"><small>From</small><input type="date" id="jfrom" value="${esc(st.jfrom||'')}" style="width:auto"><small>To</small><input type="date" id="jto" value="${esc(st.jto||'')}" style="width:auto"><span class="sp"></span>${[['day','Today'],['week','This week'],['month','This month'],['year','This year']].map(([k,l])=>`<button class="btn o s" data-a="jrange" data-i="${k}">${l}</button>`).join('')}<button class="btn o s" data-a="jclear">Clear</button></div><div id="jlist">${jobList()}</div>`}
 function textsView(){return `<div class="bar"><h2>Declaration texts</h2><span class="sp"></span><button class="btn" data-a="newText">+ New text</button></div>
 <p class="mu" style="margin-bottom:10px">Your saved texts. When you create a document for a client you pick one, edit it if needed, and the client signs. Placeholders like {{name}}, {{rego}}, {{vehicle}}, {{date}} fill in automatically.</p>`+
  D.templates.map(t=>`<div class="item" data-a="editText" data-i="${t.id}"><div><strong>${esc(t.name)}</strong><br><small>${esc(t.body.slice(0,110))}…</small></div></div>`).join('')}
@@ -154,14 +151,14 @@ function settingsView(){const f=S.folderName;
 <div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
 <div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
 <p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
-<p class="mu" style="text-align:center">App version 5.1 · offline · NZ</p>`}
+<p class="mu" style="text-align:center">App version 5.2 · offline · NZ</p>`}
 
 const phBtns=k=>`<div class="row" style="margin:8px 0 0"><label class="btn o s" style="margin:0">📷 Photo<input type="file" accept="image/*" capture="environment" data-ch="photo" ${k} hidden></label><label class="btn o s" style="margin:0">🖼️ Gallery<input type="file" accept="image/*" multiple data-ch="photo" ${k} hidden></label></div>`;
 const phGrid=l=>`<div class="photos" style="grid-template-columns:repeat(auto-fill,minmax(72px,1fr));margin:8px 0">${l.map(p=>`<img data-f="${p.id}" data-a="photo" data-i="${p.id}" style="height:72px">`).join('')}</div>`;
 const vph=v=>{const l=D.files.filter(f=>f.vehicleId===v.id&&!f.kind&&!D.jobs.some(j=>j.id===f.jobId));return `<details data-op="${v.id}" ${st.op[v.id]?'open':''}><summary>📷 Vehicle photos (${l.length})</summary>${l.length?phGrid(l):'<p class="mu" style="margin:6px 0">General photos of this car, not tied to a job.</p>'}${phBtns(`data-veh="${v.id}"`)}</details>`};
 const docRow=d=>`<div class="item" style="padding:10px;margin:6px 0" data-a="openDoc" data-i="${d.id}"><span>📄 ${esc(d.title)}<br><small>${d.status==='signed'?'Signed '+esc(fmt(d.signedAt)):'Draft'}</small></span>${chip(d.status)}</div>`;
 const jobCard=j=>{const ds=D.docs.filter(d=>d.jobId===j.id),ps=D.files.filter(f=>f.jobId===j.id&&!f.kind);
- return `<div class="card" style="margin:8px 0;background:var(--soft)"><div class="row" style="margin:0"><div><strong>${esc(j.title)}</strong><br><small>${esc(nzd(j.date))}${j.address?' · '+esc(j.address):''}${j.amount!==''&&j.amount!=null?' · '+money(j.amount):''}</small></div><span class="sp"></span>${chip(j.status)}${payChip(j)}<button class="btn o s" data-a="editJob" data-i="${j.id}">✏️ Edit</button></div>
+ return `<div class="card" style="margin:8px 0;background:var(--soft)"><div class="row" style="margin:0"><div><strong>${esc(j.title)}</strong><span class="tag">${esc(nzd(j.date))}</span><br><small>${j.address?esc(j.address):''}</small></div><span class="sp"></span>${j.amount!==''&&j.amount!=null?`<strong>${money(j.amount)}</strong>`:''}<button class="btn o s" data-a="editJob" data-i="${j.id}">✏️ Edit</button></div>
 ${ds.map(docRow).join('')}${ps.length?`<details data-op="${j.id}" ${st.op[j.id]?'open':''}><summary>📷 Photos (${ps.length})</summary>${phGrid(ps)}</details>`:''}
 <div class="row" style="margin:8px 0 0"><button class="btn o s" data-a="newDocFor" data-i="${j.id}">+ Document</button><button class="btn o s" data-a="jobOrder" data-i="${j.id}">📋 Job order</button><label class="btn o s" style="margin:0">📷 Photo<input type="file" accept="image/*" capture="environment" data-ch="photo" data-job="${j.id}" hidden></label><label class="btn o s" style="margin:0">🖼️ Gallery<input type="file" accept="image/*" multiple data-ch="photo" data-job="${j.id}" hidden></label></div></div>`};
 const vehCard=v=>{const js=D.jobs.filter(j=>j.vehicleId===v.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),ds=D.docs.filter(d=>d.vehicleId===v.id&&!D.jobs.some(j=>j.id===d.jobId));
@@ -173,7 +170,7 @@ function mainView(c){const js=D.jobs.filter(j=>j.clientId===c.id),sum=l=>l.reduc
  nov=js.filter(j=>!vs.some(v=>v.id===j.vehicleId)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),
  od=D.docs.filter(d=>d.clientId===c.id&&!D.jobs.some(j=>j.id===d.jobId)&&!vs.some(v=>v.id===d.vehicleId)),
  up=D.files.filter(f=>f.clientId===c.id&&!f.kind&&!D.jobs.some(j=>j.id===f.jobId)&&!vs.some(v=>v.id===f.vehicleId));
- return `<div class="bar"><span class="mu">Billed ${money(sum(js))} · Paid ${money(sum(js.filter(isPaid)))}</span><span class="sp"></span><button class="btn o" data-a="newVeh">+ Vehicle</button><button class="btn o" data-a="newJob">+ Job</button><button class="btn o" data-a="newDoc">+ Document</button></div>`+
+ return `<div class="bar"><span class="mu">${js.length} job${js.length===1?'':'s'} · Total ${money(sum(js))}</span><span class="sp"></span><button class="btn o" data-a="newVeh">+ Vehicle</button><button class="btn o" data-a="newJob">+ Job</button><button class="btn o" data-a="newDoc">+ Document</button></div>`+
  (vs.map(vehCard).join('')||'<div class="card mu">No vehicles yet. Add one, then add jobs to it.</div>')+
  (nov.length?`<div class="card"><strong>Jobs without a vehicle</strong>${nov.map(jobCard).join('')}</div>`:'')+
  (od.length?`<div class="card"><strong>Other documents</strong>${od.map(docRow).join('')}</div>`:'')+
@@ -215,7 +212,7 @@ const jobSum=j=>{const c=D.clients.find(x=>x.id===j.clientId)||{},v=D.vehicles.f
 function quickForm(){const td=today(),fd=(...a)=>'<div>'+fld(...a)+'</div>';
  modal('⚡ Quick job','<input type="hidden" name="cid"><input type="hidden" name="vid"><h4>Customer</h4><div class="g2">'+fd('Phone *','phone','','tel','required')+fd('Full name *','name','','text','required')+'</div><div id="dupc"></div><div class="g2">'+fd('Email','email','','email')+'<div><label>Address</label><input name="address" list="adl" autocomplete="off"><datalist id="adl"></datalist></div>'+'</div>'+
  '<label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:12px"><input type="checkbox" name="idv" style="width:auto"> ID verified (no photo)</label><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:8px"><input type="checkbox" name="own" style="width:auto"> Ownership verified</label><h4>Vehicle</h4><div class="g2">'+DEF.map((k,n)=>fd(k,'f'+n,'','text',n===0?'style="text-transform:uppercase" autocomplete="off"':'')).join('')+'</div><div id="dupv"></div>'+
- '<h4>Job</h4><div class="g2">'+fd('Job *','title','Lockout','text','required')+fd('Date','date',td,'date')+`<div><label>Status</label><select name="status">${STAT.map(x=>`<option>${x}</option>`).join('')}</select></div>`+fd('Price (NZD)','amount','','number','step="0.01"')+'<div style="display:flex;align-items:end"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin:0 0 10px"><input type="checkbox" name="paid" style="width:auto"> Paid</label></div>'+fd('Invoice #','invoice')+'</div><label>Job notes</label><textarea name="notes" rows="2"></textarea>'+
+ '<h4>Job</h4><div class="g2">'+fd('Job *','title','Lockout','text','required')+fd('Date','date',td,'date')+``+fd('Price (NZD)','amount','','number','step="0.01"')+fd('Invoice #','invoice')+'</div><label>Job notes</label><textarea name="notes" rows="2"></textarea>'+
  `<h4>Documents to sign</h4>${D.templates.map(t=>`<label style="display:flex;gap:10px;align-items:center;margin:6px 0;cursor:pointer;font-weight:400"><input type="checkbox" name="tpl" value="${t.id}" style="width:auto"> ${esc(t.name)}</label>`).join('')||'<p class="mu">No texts yet.</p>'}`,
  async f=>{const o=Object.fromEntries(f),ph=dg(o.phone);
   let c=(o.cid&&D.clients.find(x=>x.id===o.cid))||(ph&&D.clients.find(x=>dg(x.phone)===ph));
@@ -225,7 +222,7 @@ function quickForm(){const td=today(),fd=(...a)=>'<div>'+fld(...a)+'</div>';
   let v=(o.vid&&D.vehicles.find(x=>x.id===o.vid))||(vals[0]&&D.vehicles.find(x=>x.clientId===c.id&&fv(x,'Rego').toUpperCase()===vals[0]));
   if(vals.some(Boolean)){let fl;if(v){fl=v.fields.map(x=>({...x}));DEF.forEach((k,n)=>{if(!vals[n])return;const e=fl.find(x=>x.k.toLowerCase()===k.toLowerCase());e?e.v=vals[n]:fl.push({k,v:vals[n]})})}else fl=DEF.map((k,n)=>({k,v:vals[n]}));
    v=await save('vehicles',{...(v||{clientId:c.id}),fields:fl,...(o.own?{ownVerified:true,ownVerifiedOn:today()}:{})})}
-  const j=await save('jobs',{clientId:c.id,title:o.title,date:o.date||td,status:o.status,paid:!!o.paid,vehicleId:v?v.id:'',address:ad,invoice:o.invoice,amount:o.amount===''?'':+o.amount,notes:o.notes});
+  const j=await save('jobs',{clientId:c.id,title:o.title,date:o.date||td,vehicleId:v?v.id:'',address:ad,invoice:o.invoice,amount:o.amount===''?'':+o.amount,notes:o.notes});
   st.tab='clients';st.cid=c.id;A.close();
   const drafts=[];for(const tid of f.getAll('tpl')){const t=D.templates.find(x=>x.id===tid);if(!t)continue;drafts.push(await save('docs',{clientId:c.id,jobId:j.id,vehicleId:v?v.id:'',jobDate:j.date,title:t.name,text:fill(t.body,c,j,v||undefined),status:'draft',signer:c.name,info:buildInfo(c.id,j.id,v?v.id:''),photoIds:[],photos:[]}))}
   st.sub='main';render();if(drafts.length)docEditor(drafts[0])});
@@ -283,7 +280,7 @@ const mvDocRow=d=>{const js=D.jobs.filter(j=>j.clientId===d.clientId),vs=D.vehic
 function jobOrderData(j){const c=D.clients.find(x=>x.id===j.clientId)||{},v=D.vehicles.find(x=>x.id===j.vehicleId),ds=D.docs.filter(d=>d.jobId===j.id);
  const A1=[['Name',c.name],['Phone',c.phone],['Email',c.email],['Job address',j.address||addrs(c).map(x=>x.a).join(' | ')],['Notes',c.notes],['ID',c.idVerified?'Verified ✓':idFile(c)?'Photo on file':'']];
  const A2=v?[...v.fields.filter(f=>f.v&&f.k.toLowerCase()!=='vin').map(f=>[f.k,f.v]),['Ownership',v.ownVerified?'Verified ✓':'']]:[];
- const A3=[['Job',j.title],['Date',nzd(j.date)],['Status',j.status==='Paid'?'Done':j.status],['Price',j.amount===''||j.amount==null?'':money(j.amount)],['Payment',+j.amount>0?(isPaid(j)?'Paid':'Unpaid'):''],['Invoice #',j.invoice],['Job notes',j.notes],['Documents',ds.map(d=>d.title+' ('+d.status+')').join(', ')]];
+ const A3=[['Job',j.title],['Date',nzd(j.date)],['Price',j.amount===''||j.amount==null?'':money(j.amount)],['Invoice #',j.invoice],['Job notes',j.notes],['Documents',ds.map(d=>d.title+' ('+d.status+')').join(', ')]];
  return[['Customer',A1],['Vehicle',A2],['Job',A3]].map(([h,r])=>[h,r.filter(x=>x[1])]).filter(x=>x[1].length)}
 function printFrame(html){const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Printing is not available here')}setTimeout(()=>f.remove(),60000)};f.srcdoc=html}
 async function trash(label,m){await tx('trash','readwrite',x=>x.put({id:uid(),label,at:Date.now(),map:m}));for(const s in m){for(const o of m[s])await tx(s,'readwrite',x=>x.delete(o.id));await refresh(s)}await refresh('trash');dirty()}
@@ -312,9 +309,9 @@ function vehForm(v){const n=!v;v=v||{clientId:st.cid,fields:DEF.map(k=>({k,v:''}
  modal(n?'New vehicle':'Edit vehicle',`<div id="rows" style="margin-top:10px">${v.fields.map(x=>rowH(x.k,x.v)).join('')}</div><button type="button" class="btn o s" data-a="addRow">+ Add field</button><div id="dupr"></div>`,
  async f=>{const ks=f.getAll('k'),vs=f.getAll('v');await save('vehicles',{...v,fields:ks.map((k,i)=>({k:k.trim(),v:vs[i]})).filter(x=>x.k)});A.close();render()},
  n?'':`<button type="button" class="btn d s" data-a="delVeh" data-i="${v.id}">Delete</button>`)}
-function jobForm(j,pre){const n=!j;j=j||{clientId:st.cid,date:today(),status:'Pending',address:(addrs(cur()||{})[0]||{}).a||'',...(pre||{})};const vs=D.vehicles.filter(v=>v.clientId===j.clientId);
- modal(n?'New job':'Edit job',(n?'':jobSum(j))+fld('Job *','title',j.title,'text','required')+fld('Date','date',j.date,'date')+`<label>Status</label><select name="status">${STAT.map(s=>`<option ${s===(j.status==='Paid'?'Done':j.status)?'selected':''}>${s}</option>`).join('')}</select><label>Vehicle</label><select name="vehicleId"><option value="">—</option>${vs.map(v=>`<option value="${v.id}" ${v.id===j.vehicleId?'selected':''}>${esc(vtxt(v))}</option>`).join('')}</select>`+jobAddr(j)+fld('Invoice #','invoice',j.invoice)+fld('Price (NZD)','amount',j.amount,'number','step="0.01"')+`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" name="paid" style="width:auto" ${isPaid(j)?'checked':''}> Paid</label>`+`<label>Notes</label><textarea name="notes" rows="3">${esc(j.notes)}</textarea>`,
- async f=>{const o=Object.fromEntries(f);o.amount=o.amount===''?'':+o.amount;o.paid=f.has('paid');await save('jobs',{...j,...o});A.close();render()},
+function jobForm(j,pre){const n=!j;j=j||{clientId:st.cid,date:today(),address:(addrs(cur()||{})[0]||{}).a||'',...(pre||{})};const vs=D.vehicles.filter(v=>v.clientId===j.clientId);
+ modal(n?'New job':'Edit job',(n?'':jobSum(j))+fld('Job *','title',j.title,'text','required')+fld('Date','date',j.date,'date')+`<label>Vehicle</label><select name="vehicleId"><option value="">—</option>${vs.map(v=>`<option value="${v.id}" ${v.id===j.vehicleId?'selected':''}>${esc(vtxt(v))}</option>`).join('')}</select>`+jobAddr(j)+fld('Invoice #','invoice',j.invoice)+fld('Price (NZD)','amount',j.amount,'number','step="0.01"')+`<label>Notes</label><textarea name="notes" rows="3">${esc(j.notes)}</textarea>`,
+ async f=>{const o=Object.fromEntries(f);o.amount=o.amount===''?'':+o.amount;await save('jobs',{...j,...o});A.close();render()},
  n?'':`<button type="button" class="btn o s" data-a="copyJob" data-i="${j.id}">Copy details</button> <button type="button" class="btn o s" data-a="jobOrder" data-i="${j.id}">📋 Job order</button> <button type="button" class="btn d s" data-a="delJob" data-i="${j.id}">Delete</button>`)}
 function textForm(t){const n=!t;t=t||{};
  modal(n?'New text':'Edit text',fld('Name *','name',t.name,'text','required')+`<label>Text * (paste yours here)</label><textarea name="body" rows="10" required>${esc(t.body)}</textarea><p class="mu" style="margin-top:6px">Placeholders: {{name}} {{phone}} {{email}} {{address}} {{rego}} {{vehicle}} {{make}} {{model}} {{year}} {{job}} {{date}}</p>`,
@@ -409,7 +406,8 @@ async function syncFolder(auto){const m=await get('meta','folder');if(!m)return;
 
 /* ---------- actions ---------- */
 const A={
- tab(i){st.tab=i;st.cid=null;render()},back(){st.cid=null;render()},open(i){st.cid=i;st.sub='main';render()},sub(i){st.sub=i;render()},jf(i){st.jf=i;render()},
+ tab(i){st.tab=i;st.cid=null;render()},back(){st.cid=null;render()},open(i){st.cid=i;st.sub='main';render()},sub(i){st.sub=i;render()},jf(i){st.jf=i;render()},jclear(){st.jq='';st.jfrom='';st.jto='';render()},
+ jrange(i){const d=new Date();d.setHours(0,0,0,0);let a=new Date(d),b=new Date(d);if(i==='week'){a.setDate(a.getDate()-((a.getDay()+6)%7));b=new Date(a);b.setDate(b.getDate()+6)}else if(i==='month'){a=new Date(d.getFullYear(),d.getMonth(),1);b=new Date(d.getFullYear(),d.getMonth()+1,0)}else if(i==='year'){a=new Date(d.getFullYear(),0,1);b=new Date(d.getFullYear(),11,31)}st.jfrom=ymd(a);st.jto=ymd(b);render()},
  close(){if(STREAM){STREAM.getTracks().forEach(t=>t.stop());STREAM=null}$('#m').innerHTML=''},rmRow(i,a){a.parentElement.remove()},addRow(){$('#rows').insertAdjacentHTML('beforeend',rowH())},
  newClient(){clientForm();$('#m form').id='cf'},editClient(){clientForm(cur())},
  async delClient(){const c=cur();if(!await sure(`Delete ${c.name} and all their vehicles, jobs, documents and photos? You can restore them from the Trash for 30 days.`))return;
@@ -467,7 +465,7 @@ const A={
  async pickFolder(){try{const h=await showDirectoryPicker({mode:'readwrite'});await tx('meta','readwrite',x=>x.put({id:'folder',h}));S.folderName=h.name;await saveS();await syncFolder(false)}catch(e){if(e.name!=='AbortError')toast('Could not use that folder')}},
  syncNow(){syncFolder(false)}};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){e.preventDefault();A[a.dataset.a](a.dataset.i,a)}});
-document.addEventListener('input',e=>{const t=e.target;if(t.id==='q')return void($('#list').innerHTML=clientList(t.value));
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='jq'||t.id==='jfrom'||t.id==='jto'){st[t.id]=t.value;$('#jlist').innerHTML=jobList();return}if(t.id==='q')return void($('#list').innerHTML=clientList(t.value));
  const f=t.closest&&t.closest('#qf,#cf,#vf');if(!f)return;
  if(f.id==='vf'){if(t.name!=='v'||!t.previousElementSibling||t.previousElementSibling.value.trim().toLowerCase()!=='rego')return;
   $('#dupr').innerHTML=findVeh(t.value).filter(v=>v.id!==f.dataset.vid).map(v=>`<div class="alert">⚠ ${esc(vtxt(v))} is already saved for ${esc(cname(v.clientId))}<button type="button" class="btn s" data-a="goClient" data-i="${v.clientId}">Open client</button></div>`).join('');return}
