@@ -151,7 +151,7 @@ function settingsView(){const f=S.folderName;
 <div class="card"><h3>Backup file</h3><p class="mu">Complete copy including photos and signatures. Last backup: ${S.lastBackup?fmt(S.lastBackup):'never'}</p>
 <div class="row"><button class="btn" data-a="export">Export backup</button><label class="btn o" style="margin:0">Import backup<input type="file" accept=".json" data-ch="import" hidden></label></div>
 <p class="mu">Importing from the old v1.2 app works too. Existing records are kept; matching ones are updated.</p></div>
-<p class="mu" style="text-align:center">App version 5.2 · offline · NZ</p>`}
+<p class="mu" style="text-align:center">App version 5.3 · offline · NZ</p>`}
 
 const phBtns=k=>`<div class="row" style="margin:8px 0 0"><label class="btn o s" style="margin:0">📷 Photo<input type="file" accept="image/*" capture="environment" data-ch="photo" ${k} hidden></label><label class="btn o s" style="margin:0">🖼️ Gallery<input type="file" accept="image/*" multiple data-ch="photo" ${k} hidden></label></div>`;
 const phGrid=l=>`<div class="photos" style="grid-template-columns:repeat(auto-fill,minmax(72px,1fr));margin:8px 0">${l.map(p=>`<img data-f="${p.id}" data-a="photo" data-i="${p.id}" style="height:72px">`).join('')}</div>`;
@@ -209,9 +209,9 @@ const dg=x=>(x||'').replace(/\D/g,''),cname=id=>(D.clients.find(c=>c.id===id)||{
 const findClients=(n,p)=>{n=(n||'').trim().toLowerCase();p=dg(p);return D.clients.filter(c=>(p.length>=5&&dg(c.phone).includes(p))||(n.length>=3&&c.name.toLowerCase().includes(n))).slice(0,4)};
 const findVeh=r=>{r=(r||'').toUpperCase().replace(/\s/g,'');return r.length>=3?D.vehicles.filter(v=>fv(v,'Rego').toUpperCase().replace(/\s/g,'').includes(r)).slice(0,4):[]};
 const jobSum=j=>{const c=D.clients.find(x=>x.id===j.clientId)||{},v=D.vehicles.find(x=>x.id===j.vehicleId);return `<div class="card" style="margin:4px 0"><div class="kv"><span>Client</span><span><b>${esc(c.name)}</b> · ${esc(c.phone)}</span><span>Email</span><span>${esc(c.email)||'—'}</span><span>Job address</span><span>${esc(j.address||c.address)||'—'}</span>${v?v.fields.filter(f=>f.v).map(f=>`<span>${esc(f.k)}</span><span>${esc(f.v)}</span>`).join(''):''}</div></div>`};
-function quickForm(){const td=today(),fd=(...a)=>'<div>'+fld(...a)+'</div>';
+function quickForm(){QF={};const td=today(),fd=(...a)=>'<div>'+fld(...a)+'</div>';
  modal('⚡ Quick job','<input type="hidden" name="cid"><input type="hidden" name="vid"><h4>Customer</h4><div class="g2">'+fd('Phone *','phone','','tel','required')+fd('Full name *','name','','text','required')+'</div><div id="dupc"></div><div class="g2">'+fd('Email','email','','email')+'<div><label>Address</label><input name="address" list="adl" autocomplete="off"><datalist id="adl"></datalist></div>'+'</div>'+
- '<label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:12px"><input type="checkbox" name="idv" style="width:auto"> ID verified (no photo)</label><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:8px"><input type="checkbox" name="own" style="width:auto"> Ownership verified</label><h4>Vehicle</h4><div class="g2">'+DEF.map((k,n)=>fd(k,'f'+n,'','text',n===0?'style="text-transform:uppercase" autocomplete="off"':'')).join('')+'</div><div id="dupv"></div>'+
+ '<label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:12px"><input type="checkbox" name="idv" style="width:auto"> ID verified (no photo)</label><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:8px"><input type="checkbox" name="own" style="width:auto"> Ownership verified</label><div class="row" style="margin:8px 0"><b style="min-width:150px">Photo ID</b><label class="btn o s" style="margin:0">📷 Take<input type="file" accept="image/*" capture="environment" data-ch="qph" data-k="id" hidden></label><label class="btn o s" style="margin:0">🖼️ Upload<input type="file" accept="image/*" data-ch="qph" data-k="id" hidden></label><small class="mu" id="qs-id">no photo</small></div><div class="row" style="margin:8px 0"><b style="min-width:150px">Ownership document</b><label class="btn o s" style="margin:0">📷 Take<input type="file" accept="image/*" capture="environment" data-ch="qph" data-k="own" hidden></label><label class="btn o s" style="margin:0">🖼️ Upload<input type="file" accept="image/*" data-ch="qph" data-k="own" hidden></label><small class="mu" id="qs-own">no photo</small></div><h4>Vehicle</h4><div class="g2">'+DEF.map((k,n)=>fd(k,'f'+n,'','text',n===0?'style="text-transform:uppercase" autocomplete="off"':'')).join('')+'</div><div id="dupv"></div>'+
  '<h4>Job</h4><div class="g2">'+fd('Job *','title','Lockout','text','required')+fd('Date','date',td,'date')+``+fd('Price (NZD)','amount','','number','step="0.01"')+fd('Invoice #','invoice')+'</div><label>Job notes</label><textarea name="notes" rows="2"></textarea>'+
  `<h4>Documents to sign</h4>${D.templates.map(t=>`<label style="display:flex;gap:10px;align-items:center;margin:6px 0;cursor:pointer;font-weight:400"><input type="checkbox" name="tpl" value="${t.id}" style="width:auto"> ${esc(t.name)}</label>`).join('')||'<p class="mu">No texts yet.</p>'}`,
  async f=>{const o=Object.fromEntries(f),ph=dg(o.phone);
@@ -222,6 +222,10 @@ function quickForm(){const td=today(),fd=(...a)=>'<div>'+fld(...a)+'</div>';
   let v=(o.vid&&D.vehicles.find(x=>x.id===o.vid))||(vals[0]&&D.vehicles.find(x=>x.clientId===c.id&&fv(x,'Rego').toUpperCase()===vals[0]));
   if(vals.some(Boolean)){let fl;if(v){fl=v.fields.map(x=>({...x}));DEF.forEach((k,n)=>{if(!vals[n])return;const e=fl.find(x=>x.k.toLowerCase()===k.toLowerCase());e?e.v=vals[n]:fl.push({k,v:vals[n]})})}else fl=DEF.map((k,n)=>({k,v:vals[n]}));
    v=await save('vehicles',{...(v||{clientId:c.id}),fields:fl,...(o.own?{ownVerified:true,ownVerifiedOn:today()}:{})})}
+  if(QF.own&&!v)v=await save('vehicles',{clientId:c.id,fields:DEF.map(k=>({k,v:''}))});
+  if(QF.id){const bi=await shrink(QF.id),old=idFile(c);if(old)await del1('files',old.id);await tx('files','readwrite',x=>x.put({id:uid(),clientId:c.id,vehicleId:'',blob:bi,type:'image/jpeg',name:'photo-id',kind:'id',updated:Date.now()}))}
+  if(QF.own&&v){const bo=await shrink(QF.own),old=ownFile(v);if(old)await del1('files',old.id);await tx('files','readwrite',x=>x.put({id:uid(),clientId:c.id,vehicleId:v.id,blob:bo,type:'image/jpeg',name:'ownership',kind:'own',updated:Date.now()}))}
+  if(QF.id||QF.own){await refresh('files');dirty();QF={}}
   const j=await save('jobs',{clientId:c.id,title:o.title,date:o.date||td,vehicleId:v?v.id:'',address:ad,invoice:o.invoice,amount:o.amount===''?'':+o.amount,notes:o.notes});
   st.tab='clients';st.cid=c.id;A.close();
   const drafts=[];for(const tid of f.getAll('tpl')){const t=D.templates.find(x=>x.id===tid);if(!t)continue;drafts.push(await save('docs',{clientId:c.id,jobId:j.id,vehicleId:v?v.id:'',jobDate:j.date,title:t.name,text:fill(t.body,c,j,v||undefined),status:'draft',signer:c.name,info:buildInfo(c.id,j.id,v?v.id:''),photoIds:[],photos:[]}))}
@@ -260,7 +264,7 @@ const ownBox=v=>{const f=ownFile(v);return f?`<div class="row" style="margin:8px
 const idFile=c=>D.files.find(f=>f.clientId===c.id&&f.kind==='id');
 const idBox=c=>{const f=idFile(c);if(f)return `<img data-f="${f.id}" data-a="photo" data-i="${f.id}" style="width:100%;border-radius:8px;border:1px solid var(--b);cursor:pointer"><div class="row"><button class="btn o s" data-a="idPhoto">Retake</button><button class="btn d s" data-a="delId">Remove</button></div>`;
  return (c.idVerified?`<div class="okb">✓ ID verified<br><small>${esc(nzd(c.idVerifiedOn))}</small></div>`:'')+`<button class="btn o" data-a="idPhoto" style="width:100%;${c.idVerified?'':'height:110px'}">🪪 Add photo ID</button><label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:10px"><input type="checkbox" data-ch="idver" style="width:auto" ${c.idVerified?'checked':''}> ID verified (no photo)</label>`};
-let STREAM=null,IDBL=null,IDR=1.586,IDF=null,IDT={kind:'id'};
+let QF={},STREAM=null,IDBL=null,IDR=1.586,IDF=null,IDT={kind:'id'};
 function idLay(){const v=$('#idv'),bx=$('#idbox'),fr=$('#idfr');if(!v||!bx||!fr)return;const vw=v.videoWidth||1280,vh=v.videoHeight||720,ar=vw/vh;
  bx.style.aspectRatio=ar;bx.style.maxWidth=`calc(60vh * ${ar})`;
  const fw=Math.min(.88,.9*IDR/ar),fh=fw*ar/IDR;IDF={fw,fh};
@@ -474,6 +478,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='jq'||t.id==='j
  if(f.id==='qf'&&t.name==='f0'){f.elements.vid.value='';$('#dupv').innerHTML=findVeh(t.value).map(v=>`<div class="alert">⚠ ${esc(vtxt(v))} — ${esc(cname(v.clientId))}<button type="button" class="btn s" data-a="useV" data-i="${v.id}">Use this vehicle</button></div>`).join('')}});
 document.addEventListener('change',async e=>{const t=e.target,k=t.dataset.ch;if(!k)return;
  if(k==='import'){await importFile(t.files[0]);t.value=''}
+ if(k==='qph'){QF[t.dataset.k]=t.files[0]||null;const q=$('#qs-'+t.dataset.k);if(q)q.textContent=t.files[0]?'✓ '+t.files[0].name.slice(0,22):'no photo';return}
  if(k==='ownver'){const v=D.vehicles.find(x=>x.id===t.dataset.v);await save('vehicles',{...v,ownVerified:t.checked,ownVerifiedOn:t.checked?today():''});render()}
  if(k==='idver'){const c=cur();await save('clients',{...c,idVerified:t.checked,idVerifiedOn:t.checked?today():''});render()}
  if(k==='idfile'&&t.files[0]){IDBL=await shrink(t.files[0]);await A.idSave();t.value=''}
